@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_TIMEOUT};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, WAIT_TIMEOUT};
 use windows::Win32::System::Threading::{GetProcessId, WaitForSingleObject};
 use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
@@ -48,6 +48,17 @@ fn wide(s: &str) -> Vec<u16> {
 
 /// Launch `exe` elevated (hidden window). `exe` must be an absolute path to an existing `.exe`.
 pub fn run_elevated(exe: &Path, args: &str) -> Result<Elevated, WinError> {
+    run_elevated_for(exe, args, None)
+}
+
+/// Like [`run_elevated`], with the window that asked for elevation as the prompt's owner
+/// (a raw window handle). An owned UAC prompt is brought to the front instead of only flashing
+/// in the taskbar when the app is not in the foreground.
+pub fn run_elevated_for(
+    exe: &Path,
+    args: &str,
+    owner: Option<isize>,
+) -> Result<Elevated, WinError> {
     if !exe.is_absolute() || !exe.is_file() {
         return Err(WinError::Invalid(
             "program must be an absolute path to an existing file",
@@ -67,6 +78,7 @@ pub fn run_elevated(exe: &Path, args: &str) -> Result<Elevated, WinError> {
     let mut info = SHELLEXECUTEINFOW {
         cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOCLOSEPROCESS,
+        hwnd: HWND(owner.unwrap_or(0) as *mut core::ffi::c_void),
         lpVerb: w!("runas"),
         lpFile: PCWSTR(file.as_ptr()),
         lpParameters: PCWSTR(params.as_ptr()),

@@ -1,0 +1,24 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The Hawkbyte window may call only Hawkbyte's own commands. No file system, shell, HTTP or opener access.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-get-status",
+    "allow-list-networks",
+    "allow-usage-by-app",
+    "allow-usage-by-network",
+    "allow-app-network-matrix",
+    "allow-timeline",
+    "allow-flows-for-app",
+    "allow-flow-samples",
+    "allow-flow-spans",
+    "allow-get-settings",
+    "allow-set-start-with-windows",
+    "allow-get-budget",
+    "allow-set-budget",
+    "allow-start-capture",
+    "allow-stop-capture",
+    "allow-export-data"
+  ]
+}

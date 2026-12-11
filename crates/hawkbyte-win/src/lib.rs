@@ -10,5 +10,6 @@ pub mod pipe;
 pub mod process;
 pub mod registry;
 pub mod single_instance;
+pub mod tz;
 
 pub use error::WinError;

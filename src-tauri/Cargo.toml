@@ -1,0 +1,31 @@
+[package]
+name = "hawkbyte-app"
+description = "Hawkbyte desktop app: tray, window, command allowlist and background services."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "hawkbyte"
+
+[[bin]]
+name = "hawkbyte"
+path = "src/main.rs"
+
+[lib]
+name = "hawkbyte_app"
+path = "src/lib.rs"
+
+[build-dependencies]
+tauri-build = "=2.8.0"
+
+[dependencies]
+hawkbyte-core = { path = "../crates/hawkbyte-core" }
+hawkbyte-win = { path = "../crates/hawkbyte-win" }
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "=2.13.0", features = ["tray-icon", "image-png"] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

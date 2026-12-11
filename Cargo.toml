@@ -4,6 +4,7 @@ members = [
   "crates/hawkbyte-core",
   "crates/hawkbyte-win",
   "crates/hawkbyte-collector",
+  "src-tauri",
 ]
 
 [workspace.package]

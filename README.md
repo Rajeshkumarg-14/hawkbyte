@@ -4,7 +4,7 @@
 
 Built for people on metered connections such as phone hotspots, where "why did I burn 14 GB today?" is a real question.
 
-> **Status: early alpha.** The capture engine, database and queries are built and tested end to end. The desktop app (tray, drilldown UI, installer) is in progress. There is no release to download yet.
+> **Status: early alpha.** The capture engine, database, tray app and drilldown UI are built and tested. The installer is not done yet, so there is no release to download. You can build and run it from source (below).
 
 ## What it does
 
@@ -18,20 +18,38 @@ Built for people on metered connections such as phone hotspots, where "why did I
 
 | Piece | Role |
 |---|---|
-| `hawkbyte-core` | Pure Rust, no `unsafe`. SQLite store, write-time rollups, queries, retention. |
-| `hawkbyte-win` | The only crate with `unsafe` (each block documented). ETW capture and process lookup. |
+| `hawkbyte-core` | Pure Rust, no `unsafe`. SQLite store, rollups, queries, budgets, spike detection, offline geo lookup, export. |
+| `hawkbyte-win` | The only crate with `unsafe` (each block documented). ETW capture, secure pipe, UAC launch, network info, autostart. |
+| `hawkbyte-collector` | Small elevated helper. Streams per-second flow totals over a private pipe. Accepts no commands, writes no files. |
+| `src-tauri` | The app: tray icon, lazily created window, command allowlist, background services. |
+| `ui` | React interface: drilldown, Wi-Fi and app breakdowns, waterfall, data cap, settings. |
 
-Full per-app capture needs Administrator rights (ETW). Without admin the app is limited to adapter totals and the connection list.
+Without administrator rights Hawkbyte shows adapter totals per network and tracks your data cap. Full per-app capture asks for administrator permission once each time you start it, and runs only in the separate collector process.
+
+**Start with Windows** is a per-user setting (no admin). At sign-in Hawkbyte starts in the tray with no window open, waits about 45 seconds, and samples gently, to stay light on memory and CPU.
 
 ## Build and test
 
-Requirements: Windows 11, Rust (version pinned in `rust-toolchain.toml`), Visual Studio Build Tools.
+Requirements: Windows 11, Rust (version pinned in `rust-toolchain.toml`), Visual Studio Build Tools, Node.js.
 
 ```powershell
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+npm ci --prefix ui
+npm run typecheck --prefix ui
+node --test ui/tests
 ```
+
+Build and run from source (the app looks for `hawkbyte-collector.exe` next to `hawkbyte.exe`):
+
+```powershell
+npm run build --prefix ui
+cargo build --release -p hawkbyte-app -p hawkbyte-collector
+.\target\release\hawkbyte.exe
+```
+
+Preview the interface in a browser with sample data (no Rust needed): `npm run preview --prefix ui`, then open `http://127.0.0.1:18780/`.
 
 End-to-end test (needs an elevated PowerShell; downloads 30 MB and checks it through every layer):
 
