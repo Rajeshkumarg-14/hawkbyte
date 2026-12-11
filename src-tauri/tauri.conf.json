@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Hawkbyte",
   "version": "0.1.0",
-  "identifier": "dev.hawkbyte.app",
+  "identifier": "dev.hawkbyte.monitor",
   "build": {
     "frontendDist": "../ui/dist"
   },
@@ -15,12 +15,33 @@
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Hawkbyte contributors",
+    "copyright": "Copyright (C) the Hawkbyte contributors. Free software under AGPL-3.0-or-later.",
+    "shortDescription": "See which app used your data, on which Wi-Fi.",
+    "longDescription": "Hawkbyte is a free, private network usage monitor for Windows 11. It shows per-app and per-Wi-Fi data use, live speed and the apps using the most right now.",
+    "license": "AGPL-3.0-or-later",
+    "licenseFile": "../LICENSE",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "../target/release/hawkbyte-collector.exe": "hawkbyte-collector.exe"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "skip" },
+      "nsis": {
+        "installMode": "perMachine",
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "Hawkbyte",
+        "displayLanguageSelector": false,
+        "compression": "lzma",
+        "installerHooks": "windows/hooks.nsh"
+      }
+    }
   }
 }

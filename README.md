@@ -30,6 +30,13 @@ Without administrator rights Hawkbyte shows adapter totals per network and track
 
 **Start with Windows** is a per-user setting (no admin). At sign-in Hawkbyte starts in the tray with no window open, waits about 45 seconds, and samples gently, to stay light on memory and CPU.
 
+## Install
+
+Download `Hawkbyte_<version>_x64-setup.exe` from the releases page and run it. It installs for all users in `Program Files` (administrator approval needed once, so the elevated capture helper sits in a folder ordinary users cannot modify), adds a Start menu shortcut and an Add/Remove Programs entry, and shows the license. Uninstall from Settings > Apps; your history is kept unless you delete `%LOCALAPPDATA%\Hawkbyte`.
+
+- **Windows 11** and the Microsoft Edge WebView2 Runtime (included with Windows 11) are required.
+- **The installer is not code-signed yet**, so Windows SmartScreen may warn. Check the download against the SHA-256 published with the release: `Get-FileHash .\Hawkbyte_<version>_x64-setup.exe -Algorithm SHA256`.
+
 ## Build and test
 
 Requirements: Windows 11, Rust (version pinned in `rust-toolchain.toml`), Visual Studio Build Tools, Node.js.
@@ -52,6 +59,13 @@ cargo build --release -p hawkbyte-app -p hawkbyte-collector
 ```
 
 Preview the interface in a browser with sample data (no Rust needed): `npm run preview --prefix ui`, then open `http://127.0.0.1:18780/`.
+
+Build the installer and its checksum (the first run downloads NSIS, hash-checked by the Tauri bundler):
+
+```powershell
+.\scripts\package.ps1 -Repo https://github.com/<owner>/hawkbyte   # prints the release.json to publish
+.\scripts\installer-test.ps1   # installs, verifies, runs, uninstalls (two UAC approvals); refuses to run if already installed
+```
 
 Test scripts (all use an isolated temporary data folder and stop only what they start):
 
