@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
+<title>Hawkbyte: see which app used your data, on which Wi-Fi</title>
+<meta name="description" content="Hawkbyte is a free, private network usage monitor for Windows 11. Per-app bytes, Wi-Fi by Wi-Fi, with history. Open source (AGPL-3.0).">
+<meta property="og:title" content="Hawkbyte">
+<meta property="og:description" content="Free, private, open-source per-app network usage monitor for Windows 11.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#top" id="top"><img src="assets/logo.svg" alt="" width="28" height="28"><span>Hawkbyte</span></a>
+  <nav aria-label="Primary">
+    <a href="#features">Features</a>
+    <a href="#download">Download</a>
+    <a href="#trust">Privacy &amp; license</a>
+    <a href="#repo-link" data-repo-link hidden>Source</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <p class="eyebrow">Free &middot; Open source &middot; No telemetry</p>
+    <h1>Which app ate your data?<br><span>Now you will know.</span></h1>
+    <p class="lead">Hawkbyte watches every byte like a hawk. It shows, per app and per Wi-Fi, how much data you used, built for phone hotspots and other metered connections.</p>
+    <p class="cta">
+      <a class="btn primary" href="#download">Get Hawkbyte</a>
+      <a class="btn" href="#features">See what it does</a>
+    </p>
+    <p class="status" role="note"><strong>Early alpha.</strong> The capture engine is built and verified end to end. The desktop app is still in progress, so there is no installer yet.</p>
+  </section>
+
+  <section id="features" aria-labelledby="f-h">
+    <h2 id="f-h">What you get</h2>
+    <ul class="grid">
+      <li><h3>App by app</h3><p>Every byte is attributed to the program that sent or received it, including QUIC and other UDP traffic.</p></li>
+      <li><h3>Wi-Fi by Wi-Fi</h3><p>See how much each network used, and which app used which network. Moved from hotspot to home? Both are tracked.</p></li>
+      <li><h3>Drill down</h3><p>Start at the big picture, open an app, then a remote host, then minute-by-minute samples. The data engine is done; the visual drilldown screens are <span class="tag">Planned</span>.</p></li>
+      <li><h3>History that stays</h3><p>Hourly and daily totals kept locally, with retention you control.</p></li>
+      <li><h3>Light on resources <span class="tag">Planned</span></h3><p>Starts with Windows in the tray with no window open, samples gently while hidden and stays out of your way.</p></li>
+      <li><h3>Quota alerts <span class="tag">Planned</span></h3><p>Set a daily, weekly or monthly cap for your hotspot and get warned before you hit it.</p></li>
+    </ul>
+    <p class="fine">Items tagged <span class="tag">Planned</span> are not built yet. Everything else is implemented and tested in the data engine. Nothing on this page is a benchmark or a promise of speed.</p>
+  </section>
+
+  <section id="download" aria-labelledby="d-h">
+    <h2 id="d-h">Download</h2>
+    <div class="card" id="dl-card" aria-live="polite">
+      <p id="dl-msg">Checking for the latest release&hellip;</p>
+      <p id="dl-actions" hidden>
+        <a class="btn primary" id="dl-link" href="#" rel="noopener">Download for Windows 11</a>
+      </p>
+      <dl id="dl-meta" hidden>
+        <div><dt>Version</dt><dd id="dl-version"></dd></div>
+        <div><dt>Size</dt><dd id="dl-size"></dd></div>
+        <div><dt>SHA-256</dt><dd><code id="dl-sha"></code> <button type="button" id="dl-copy" class="linklike">Copy</button></dd></div>
+      </dl>
+    </div>
+    <p class="fine">Check the SHA-256 after downloading: <code>Get-FileHash .\Hawkbyte-Setup.exe -Algorithm SHA256</code>. The installer is not code-signed yet, so Windows SmartScreen may warn. Windows 11 and Microsoft Edge WebView2 required. Full per-app capture asks for administrator permission once per session.</p>
+  </section>
+
+  <section id="trust" aria-labelledby="t-h">
+    <h2 id="t-h">Privacy and license</h2>
+    <ul class="plain">
+      <li><strong>No telemetry, no accounts, no ads.</strong> Hawkbyte makes no network connections of its own. This website sets no cookies and runs no analytics.</li>
+      <li><strong>Your data stays on your PC</strong> in a local database you can export or delete.</li>
+      <li><strong>Free software (AGPL-3.0-or-later).</strong> Use it, study it, change it, share it. If you distribute it or run a modified version as a service, you must share your source under the same license, so it can never become closed software.</li>
+      <li><strong>Open to improvement.</strong> Issues and pull requests are welcome in the source repository.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Hawkbyte is free software. &copy; the Hawkbyte contributors. Licensed under AGPL-3.0-or-later.</p>
+  <p><a href="#repo-link" data-repo-link hidden>Source code</a> <a href="#top">Back to top</a></p>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>

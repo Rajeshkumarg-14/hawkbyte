@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Hawkbyte logo">
+  <rect width="64" height="64" rx="14" fill="#0b1216"/>
+  <path d="M8 40c8-14 20-20 34-18l-6 6c-8 0-15 4-20 12z" fill="#ffb020"/>
+  <path d="M26 46c6-8 14-12 24-12l-5 5c-6 1-11 3-14 7z" fill="#3dd6c3"/>
+  <circle cx="45" cy="24" r="3" fill="#e8eef1"/>
+</svg>
