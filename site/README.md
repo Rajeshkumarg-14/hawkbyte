@@ -4,7 +4,7 @@ A single static page: no build step, no backend, no external fonts, scripts, ana
 
 ## Publish (GitHub Pages)
 
-1. Create the repository, then enable Pages for the `/site` folder (or publish this folder's contents to a separate site repository).
+1. In the repository settings set **Pages > Source to "GitHub Actions"**. The workflow `.github/workflows/pages.yml` publishes this `site/` folder on every push that changes it. (GitHub's "deploy from a branch" option only offers the repository root or `/docs`, not `/site`, which is why a workflow is used.)
 2. In `release.json` set `"repo"` to the repository URL (for example `https://github.com/<owner>/hawkbyte`). The Source links appear once it is valid.
 3. For a release, upload the installer to GitHub Releases (never commit binaries), compute its hash, then set:
 

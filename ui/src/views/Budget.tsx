@@ -35,7 +35,7 @@ export function Budget() {
     <section aria-label="Data cap" className="panel" style={{ padding: '0 var(--s-5)' }}>
       <div className="section">
         <h3>Current period</h3>
-        <p className="hint">Track a hotspot quota. Hawkbyte warns at 50%, 80% and 100% of the cap, once per period. Usage comes from adapter totals, so it works without admin rights.</p>
+        <p className="hint">Track a hotspot quota. The bar turns amber at 80% and red when you are over the cap; there are no notifications yet. Usage comes from adapter totals, so it works without admin rights.</p>
         <StateView result={view} onRetry={reload} skeleton="block">
           {(b) =>
             b.budget ? (

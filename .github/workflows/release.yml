@@ -1,0 +1,76 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the installer. It creates a DRAFT release with the installer and
+# SHA256SUMS.txt attached: a person reviews it and presses Publish. Nothing is published automatically.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build the installer (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Rust toolchain
+        run: rustup show
+
+      - name: Tag must match the app version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($env:TAG -ne "v$version") { throw "Tag '$env:TAG' does not match the app version 'v$version'." }
+
+      - name: Test before packaging
+        shell: pwsh
+        run: |
+          cargo test --workspace --no-fail-fast
+          if ($LASTEXITCODE -ne 0) { throw 'Rust tests failed' }
+          npm ci --prefix ui
+          node --test ui/tests
+          if ($LASTEXITCODE -ne 0) { throw 'UI tests failed' }
+
+      - name: Build installer and checksum
+        shell: pwsh
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: ./scripts/package.ps1 -Repo $env:REPO_URL
+
+      - name: Create a draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $dir = 'target/release/bundle/nsis'
+          $installer = Get-ChildItem $dir -Filter '*-setup.exe' | Select-Object -First 1
+          $notes = @"
+          Early alpha. The installer is **not code-signed**, so Windows SmartScreen may warn.
+          Verify the download with the SHA-256 in ``SHA256SUMS.txt`` before running it.
+          See CHANGELOG.md for what is in this version.
+          "@
+          gh release create $env:TAG $installer.FullName "$dir/SHA256SUMS.txt" --draft --verify-tag --title "Hawkbyte $env:TAG" --notes $notes
+
+      - name: Keep a copy as a workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: |
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/nsis/SHA256SUMS.txt
+          if-no-files-found: error

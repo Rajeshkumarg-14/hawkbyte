@@ -30,6 +30,16 @@ Without administrator rights Hawkbyte shows adapter totals per network and track
 
 **Start with Windows** is a per-user setting (no admin). At sign-in Hawkbyte starts in the tray with no window open, waits about 45 seconds, and samples gently, to stay light on memory and CPU.
 
+## Known limitations
+
+- **It measures this PC only.** On a phone hotspot, other devices using the hotspot and the phone's own apps count against your plan but are invisible to Hawkbyte. Your carrier's total will usually be higher than what Hawkbyte shows.
+- **Payload bytes, not wire bytes.** Windows reports the data an app sent or received, not packet headers, retransmissions or Wi-Fi overhead, so totals read a little below the adapter's and well below the carrier's.
+- **Per-app detail needs administrator approval each time you start capture** (Windows only exposes these events to administrators). Without it you still get adapter totals, speed, today's usage and the data cap.
+- **Capture does not start by itself at sign-in**, because that would need a UAC prompt. Start it from Diagnostics when you want it.
+- **Windows 11 only** for now. The installer is **not code-signed** (SmartScreen will warn) and there is **no auto-update**: download new versions yourself.
+- **The web view costs memory while open** (roughly 250 MB, released when you close the window). Hawkbyte itself stays at a few MB in the tray.
+- **Early alpha**: expect rough edges. Please report problems on the issue tracker.
+
 ## Install
 
 Download `Hawkbyte_<version>_x64-setup.exe` from the releases page and run it. It installs for all users in `Program Files` (administrator approval needed once, so the elevated capture helper sits in a folder ordinary users cannot modify), adds a Start menu shortcut and an Add/Remove Programs entry, and shows the license. Uninstall from Settings > Apps; your history is kept unless you delete `%LOCALAPPDATA%\Hawkbyte`.

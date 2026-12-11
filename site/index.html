@@ -19,6 +19,7 @@
   <a class="brand" href="#top" id="top"><img src="assets/logo.svg" alt="" width="28" height="28"><span>Hawkbyte</span></a>
   <nav aria-label="Primary">
     <a href="#features">Features</a>
+    <a href="#limits">Limitations</a>
     <a href="#download">Download</a>
     <a href="#trust">Privacy &amp; license</a>
     <a href="#repo-link" data-repo-link hidden>Source</a>
@@ -34,7 +35,7 @@
       <a class="btn primary" href="#download">Get Hawkbyte</a>
       <a class="btn" href="#features">See what it does</a>
     </p>
-    <p class="status" role="note"><strong>Early alpha.</strong> The capture engine is built and verified end to end. The desktop app is still in progress, so there is no installer yet.</p>
+    <p class="status" role="note"><strong>Early alpha.</strong> It works and is tested on real traffic, but expect rough edges. The installer is not code-signed yet, so Windows SmartScreen may warn.</p>
   </section>
 
   <section id="features" aria-labelledby="f-h">
@@ -42,12 +43,13 @@
     <ul class="grid">
       <li><h3>App by app</h3><p>Every byte is attributed to the program that sent or received it, including QUIC and other UDP traffic.</p></li>
       <li><h3>Wi-Fi by Wi-Fi</h3><p>See how much each network used, and which app used which network. Moved from hotspot to home? Both are tracked.</p></li>
-      <li><h3>Drill down</h3><p>Start at the big picture, open an app, then a remote host, then minute-by-minute samples. The data engine is done; the visual drilldown screens are <span class="tag">Planned</span>.</p></li>
-      <li><h3>History that stays</h3><p>Hourly and daily totals kept locally, with retention you control.</p></li>
-      <li><h3>Light on resources <span class="tag">Planned</span></h3><p>Starts with Windows in the tray with no window open, samples gently while hidden and stays out of your way.</p></li>
-      <li><h3>Quota alerts <span class="tag">Planned</span></h3><p>Set a daily, weekly or monthly cap for your hotspot and get warned before you hit it.</p></li>
+      <li><h3>Drill down</h3><p>Start at the big picture, open an app, then a remote host, then minute-by-minute samples. A connection waterfall shows what ran when.</p></li>
+      <li><h3>Live</h3><p>Your current internet speed with a live chart, and the five apps using the most right now.</p></li>
+      <li><h3>Light on resources</h3><p>Can start with Windows in the tray with no window open. Idle, it measured about 4 MB of memory and no measurable CPU.</p></li>
+      <li><h3>Data cap</h3><p>Set a daily, weekly or monthly cap for your hotspot and watch it fill. The bar turns amber, then red.</p></li>
+      <li><h3>History that stays</h3><p>Hourly and daily totals kept locally, with retention you control and CSV or JSON export.</p></li>
     </ul>
-    <p class="fine">Items tagged <span class="tag">Planned</span> are not built yet. Everything else is implemented and tested in the data engine. Nothing on this page is a benchmark or a promise of speed.</p>
+    <p class="fine">Idle memory is what the tray part uses; the window itself adds roughly 250 MB while it is open and gives it back when you close it. These are measurements on one machine, not promises.</p>
   </section>
 
   <section id="download" aria-labelledby="d-h">
@@ -63,7 +65,18 @@
         <div><dt>SHA-256</dt><dd><code id="dl-sha"></code> <button type="button" id="dl-copy" class="linklike">Copy</button></dd></div>
       </dl>
     </div>
-    <p class="fine">Check the SHA-256 after downloading: <code>Get-FileHash .\Hawkbyte-Setup.exe -Algorithm SHA256</code>. The installer is not code-signed yet, so Windows SmartScreen may warn. Windows 11 and Microsoft Edge WebView2 required. Full per-app capture asks for administrator permission once per session.</p>
+    <p class="fine">Check the SHA-256 after downloading: <code>Get-FileHash .\Hawkbyte_&lt;version&gt;_x64-setup.exe -Algorithm SHA256</code>. The installer is not code-signed yet, so Windows SmartScreen may warn. Windows 11 and Microsoft Edge WebView2 required. It installs for all users and asks for administrator approval once to install.</p>
+  </section>
+
+  <section id="limits" aria-labelledby="l-h">
+    <h2 id="l-h">Known limitations</h2>
+    <ul class="plain">
+      <li><strong>It measures this PC only.</strong> On a phone hotspot, other devices and the phone's own apps use your plan too but Hawkbyte cannot see them, so your carrier's total will usually be higher.</li>
+      <li><strong>Payload bytes, not wire bytes.</strong> Packet headers, retransmissions and Wi-Fi overhead are not counted, so totals read a little low.</li>
+      <li><strong>Per-app detail needs administrator approval each time you start capture.</strong> Without it you still get adapter totals, live speed, today's usage and your data cap. Capture does not start by itself at sign-in.</li>
+      <li><strong>No notifications yet:</strong> the data cap is a meter, not an alarm. No auto-update either: download new versions yourself.</li>
+      <li><strong>Windows 11 only</strong>, and an early alpha. Please report problems in the issue tracker.</li>
+    </ul>
   </section>
 
   <section id="trust" aria-labelledby="t-h">
