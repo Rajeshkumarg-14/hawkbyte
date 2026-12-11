@@ -61,6 +61,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "hawkbyte-collector"
+version = "0.1.0"
+dependencies = [
+ "hawkbyte-core",
+ "hawkbyte-win",
+]
+
+[[package]]
 name = "hawkbyte-core"
 version = "0.1.0"
 dependencies = [

@@ -1,6 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["crates/hawkbyte-core", "crates/hawkbyte-win"]
+members = [
+  "crates/hawkbyte-core",
+  "crates/hawkbyte-win",
+  "crates/hawkbyte-collector",
+]
 
 [workspace.package]
 version = "0.1.0"

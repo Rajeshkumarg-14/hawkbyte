@@ -139,6 +139,22 @@ pub struct AppNetworkUsage {
     pub rx: i64,
 }
 
+/// One flow's active span inside a range (a bar in the waterfall view).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SpanRow {
+    pub flow_id: i64,
+    pub app_id: i64,
+    pub app_name: String,
+    pub remote_ip: String,
+    pub remote_port: u16,
+    pub proto: u8,
+    /// First and last minute (unix seconds, UTC) with traffic inside the range.
+    pub start_ts: i64,
+    pub end_ts: i64,
+    pub tx: i64,
+    pub rx: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TimelinePoint {
     /// Bucket start, unix seconds UTC.

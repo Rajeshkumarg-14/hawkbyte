@@ -9,5 +9,6 @@ pub mod export;
 pub mod iprange;
 pub mod model;
 pub mod timeutil;
+pub mod wire;
 
 pub use error::{CoreError, Result};

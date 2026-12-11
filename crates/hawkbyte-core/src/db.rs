@@ -17,7 +17,7 @@ use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction};
 use crate::error::{CoreError, Result};
 use crate::model::{
     AppNetworkUsage, AppUsage, Bucket, FlowRow, FlowSample, NetworkInfo, NetworkUsage, Range,
-    Scope, TimelinePoint,
+    Scope, SpanRow, TimelinePoint,
 };
 use crate::timeutil::local_day;
 
@@ -498,6 +498,39 @@ impl Store {
                 })
             },
         )?;
+        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+    }
+
+    /// Waterfall data: every flow's first and last active minute in the range, ordered by start.
+    pub fn flow_spans(&self, r: Range, app_id: Option<i64>, limit: u32) -> Result<Vec<SpanRow>> {
+        if app_id.is_some_and(|a| a <= 0) {
+            return Err(CoreError::Invalid("app id must be positive"));
+        }
+        let app = app_id.unwrap_or(-1);
+        let limit = i64::from(limit.clamp(1, 2000));
+        let mut st = self.conn.prepare_cached(
+            "SELECT f.id,a.id,a.name,rm.ip,f.rport,f.proto,MIN(m.ts_min),MAX(m.ts_min),SUM(m.tx),SUM(m.rx)
+             FROM flow_minute m JOIN flows f ON f.id=m.flow_id JOIN apps a ON a.id=f.app_id
+             JOIN remotes rm ON rm.id=f.remote_id
+             WHERE m.ts_min>=?1 AND m.ts_min<=?2 AND (?3=-1 OR f.app_id=?3)
+             GROUP BY f.id ORDER BY MIN(m.ts_min), f.id LIMIT ?4",
+        )?;
+        let rows = st.query_map(params![r.from / 60, (r.to - 1) / 60, app, limit], |row| {
+            let ip: Vec<u8> = row.get(3)?;
+            let (s, e): (i64, i64) = (row.get(6)?, row.get(7)?);
+            Ok(SpanRow {
+                flow_id: row.get(0)?,
+                app_id: row.get(1)?,
+                app_name: row.get(2)?,
+                remote_ip: blob_to_string(&ip),
+                remote_port: row.get(4)?,
+                proto: row.get(5)?,
+                start_ts: s * 60,
+                end_ts: e * 60 + 60,
+                tx: row.get(8)?,
+                rx: row.get(9)?,
+            })
+        })?;
         Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
     }
 
