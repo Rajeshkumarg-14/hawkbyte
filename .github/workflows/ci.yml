@@ -35,6 +35,10 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
 
+      # The app's build script requires the bundled collector exe to exist (it is an installer resource).
+      - name: Build the collector (needed by the app's build script)
+        run: cargo build --release -p hawkbyte-collector
+
       - name: Lint
         run: cargo clippy --workspace --all-targets -- -D warnings
 

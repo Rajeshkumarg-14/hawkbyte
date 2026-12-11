@@ -39,6 +39,8 @@ jobs:
       - name: Test before packaging
         shell: pwsh
         run: |
+          cargo build --release -p hawkbyte-collector
+          if ($LASTEXITCODE -ne 0) { throw 'Collector build failed' }
           cargo test --workspace --no-fail-fast
           if ($LASTEXITCODE -ne 0) { throw 'Rust tests failed' }
           npm ci --prefix ui
