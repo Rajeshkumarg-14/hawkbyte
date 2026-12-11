@@ -8,7 +8,9 @@
 //!   so ordinary local users cannot inject data.
 //! * The caller must compare [`PipeServer::client_pid`] with the process it launched.
 
+use std::ffi::c_void;
 use std::io::{self, Read};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{
@@ -22,6 +24,7 @@ use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeClientProcessId,
     PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
 };
+use windows::Win32::System::IO::CancelIoEx;
 
 use crate::error::WinError;
 
@@ -67,6 +70,29 @@ pub struct PipeServer {
     handle: HANDLE,
     name: String,
     connected: bool,
+    /// Set (under the lock) just before the handle is closed, so a [`Canceller`] never touches a
+    /// closed or reused handle value.
+    closed: Arc<Mutex<bool>>,
+}
+
+/// Lets another thread abort a blocked `accept` or `read` on the pipe, so stopping capture and
+/// quitting can never hang on a silent collector. Cheap to clone; safe after the pipe is gone.
+#[derive(Clone)]
+pub struct Canceller {
+    handle: usize,
+    closed: Arc<Mutex<bool>>,
+}
+
+impl Canceller {
+    /// Cancel any blocked I/O on the pipe. The blocked call returns an error.
+    pub fn cancel(&self) {
+        let closed = self.closed.lock().unwrap_or_else(PoisonError::into_inner);
+        if !*closed {
+            // SAFETY: the handle is still open (checked under the same lock `Drop` takes before
+            // closing it); a null OVERLAPPED cancels all pending I/O on it.
+            let _ = unsafe { CancelIoEx(HANDLE(self.handle as *mut c_void), None) };
+        }
+    }
 }
 
 // SAFETY: a pipe HANDLE may be used from one thread at a time; the type is moved, not shared.
@@ -99,11 +125,20 @@ impl PipeServer {
             handle,
             name: name.to_owned(),
             connected: false,
+            closed: Arc::new(Mutex::new(false)),
         })
     }
 
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// A handle for aborting blocked I/O from another thread.
+    pub fn canceller(&self) -> Canceller {
+        Canceller {
+            handle: self.handle.0 as usize,
+            closed: Arc::clone(&self.closed),
+        }
     }
 
     /// Block until a client connects.
@@ -170,6 +205,9 @@ impl Read for PipeServer {
 
 impl Drop for PipeServer {
     fn drop(&mut self) {
+        // Held until the handle is closed: a Canceller cannot race with the close.
+        let mut closed = self.closed.lock().unwrap_or_else(PoisonError::into_inner);
+        *closed = true;
         if self.connected {
             // SAFETY: valid handle owned by us.
             let _ = unsafe { DisconnectNamedPipe(self.handle) };
@@ -261,6 +299,66 @@ mod tests {
         });
         server.accept().unwrap();
         t.join().unwrap();
+    }
+
+    #[test]
+    fn canceller_unblocks_a_waiting_accept() {
+        let n = random_name().unwrap();
+        let mut server = PipeServer::create(&n).unwrap();
+        let c = server.canceller();
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            c.cancel();
+        });
+        let started = std::time::Instant::now();
+        assert!(
+            server.accept().is_err(),
+            "a cancelled accept must report failure"
+        );
+        t.join().unwrap();
+        assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    }
+
+    #[test]
+    fn canceller_unblocks_a_read_from_a_silent_client() {
+        let n = random_name().unwrap();
+        let mut server = PipeServer::create(&n).unwrap();
+        let path = client_path(&n).unwrap();
+        // A client that connects and then says nothing, like a hung collector.
+        let (stop_tx, stop_rx) = std::sync::mpsc::channel::<()>();
+        let client = std::thread::spawn(move || {
+            let _f = std::fs::OpenOptions::new().write(true).open(path).unwrap();
+            let _ = stop_rx.recv_timeout(std::time::Duration::from_secs(10));
+        });
+        server.accept().unwrap();
+        let c = server.canceller();
+        let killer = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            c.cancel();
+        });
+        let started = std::time::Instant::now();
+        let mut buf = [0u8; 16];
+        assert!(
+            server.read(&mut buf).is_err(),
+            "cancelled read is an error, not data"
+        );
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "must not wait for the client"
+        );
+        killer.join().unwrap();
+        let _ = stop_tx.send(());
+        client.join().unwrap();
+    }
+
+    #[test]
+    fn cancelling_after_the_pipe_is_gone_is_harmless() {
+        let n = random_name().unwrap();
+        let server = PipeServer::create(&n).unwrap();
+        let c = server.canceller();
+        drop(server);
+        c.cancel();
+        c.cancel();
     }
 
     #[test]

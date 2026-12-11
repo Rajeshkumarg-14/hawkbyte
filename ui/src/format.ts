@@ -62,6 +62,74 @@ export function byTotalDesc<T extends { tx: number; rx: number }>(rows: readonly
   return [...rows].sort((a, b) => b.tx + b.rx - (a.tx + a.rx));
 }
 
+/** Shorten to `max` characters with an ellipsis (never splits a surrogate pair). */
+export function truncate(s: string, max: number): string {
+  const chars = [...s];
+  if (chars.length <= max) return s;
+  return `${chars.slice(0, Math.max(1, max - 1)).join('')}…`;
+}
+
+const BIT_UNITS = ['bps', 'kbps', 'Mbps', 'Gbps'] as const;
+
+/** Network speeds in bits per second, the way ISPs and speed tests quote them. */
+export function formatBitsPerSec(bytesPerSec: number): string {
+  if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return '0 bps';
+  let v = bytesPerSec * 8;
+  let i = 0;
+  while (v >= 1000 && i < BIT_UNITS.length - 1) {
+    v /= 1000;
+    i += 1;
+  }
+  const digits = i === 0 || v >= 100 ? 0 : v >= 10 ? 1 : 2;
+  return `${v.toFixed(digits)} ${BIT_UNITS[i]}`;
+}
+
+/** The number and unit of a speed separately, so the UI can size them differently. */
+export function splitBitsPerSec(bytesPerSec: number): { value: string; unit: string } {
+  const [value = '0', unit = 'bps'] = formatBitsPerSec(bytesPerSec).split(' ');
+  return { value, unit };
+}
+
+/** Round up to 1, 2 or 5 times a power of ten: a steady chart ceiling that does not jitter. */
+export function niceCeil(v: number): number {
+  if (!Number.isFinite(v) || v <= 0) return 1;
+  const pow = 10 ** Math.floor(Math.log10(v));
+  const n = v / pow;
+  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+  return step * pow;
+}
+
+/** Stable hue (0-359) from a name, so each app keeps its colour everywhere. */
+export function avatarHue(name: string): number {
+  let h = 2166136261; // FNV-1a
+  for (let i = 0; i < name.length; i++) {
+    h ^= name.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 360;
+}
+
+/** One or two letters for an avatar: "chrome.exe" -> "CH", "Microsoft Teams" -> "MT". */
+export function initialsOf(name: string): string {
+  const base = name.replace(/\.exe.*$/i, '').trim();
+  const words = base.split(/[\s._-]+/).filter(Boolean);
+  const letters =
+    words.length > 1 ? words.slice(0, 2).map((w) => w[0] ?? '').join('') : (words[0] ?? '').slice(0, 2);
+  const clean = letters.replace(/[^\p{L}\p{N}]/gu, '');
+  return clean || '?';
+}
+
+const RANGE_PHRASE: Record<RangeKey, string> = {
+  '1h': 'in the last hour',
+  '24h': 'in the last 24 hours',
+  '7d': 'in the last 7 days',
+  '30d': 'in the last 30 days',
+};
+
+export function rangePhrase(key: RangeKey): string {
+  return RANGE_PHRASE[key];
+}
+
 /** Window of rows to render for a virtualised list. */
 export function visibleWindow(
   scrollTop: number,

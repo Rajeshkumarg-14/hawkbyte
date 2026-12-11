@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatBitsPerSec,
+  niceCeil,
+  splitBitsPerSec,
+  truncate,
+  avatarHue,
+  initialsOf,
+  rangePhrase,
   bucketFor,
   byTotalDesc,
   formatBytes,
@@ -50,6 +57,69 @@ test('formatDuration', () => {
   assert.equal(formatDuration(3 * 3600 + 120), '3h 2m');
   assert.equal(formatDuration(3 * 86_400), '3d 0h');
   assert.equal(formatDuration(-4), '0s');
+});
+
+test('avatarHue is stable, in range and varies by name', () => {
+  assert.equal(avatarHue('chrome.exe'), avatarHue('chrome.exe'));
+  for (const n of ['', 'a', 'chrome.exe', 'msedge.exe', 'Ünïcode.exe', 'x'.repeat(500)]) {
+    const h = avatarHue(n);
+    assert.ok(Number.isInteger(h) && h >= 0 && h < 360, `${n.slice(0, 10)} -> ${h}`);
+  }
+  assert.notEqual(avatarHue('chrome.exe'), avatarHue('msedge.exe'));
+});
+
+test('initialsOf gives one or two clean letters', () => {
+  assert.equal(initialsOf('chrome.exe'), 'ch');
+  assert.equal(initialsOf('Microsoft Teams.exe'), 'MT');
+  assert.equal(initialsOf('claude.exe.old.1796964166253.24736'), 'cl');
+  assert.equal(initialsOf('remoting_network.exe'), 'rn');
+  assert.equal(initialsOf('curl.exe'), 'cu');
+  assert.equal(initialsOf(''), '?');
+  assert.equal(initialsOf('...'), '?');
+  assert.equal(initialsOf('7zip.exe'), '7z');
+});
+
+test('rangePhrase reads as a sentence', () => {
+  assert.equal(rangePhrase('1h'), 'in the last hour');
+  assert.equal(rangePhrase('30d'), 'in the last 30 days');
+});
+
+test('formatBitsPerSec converts bytes to bits the way speed tests quote them', () => {
+  assert.equal(formatBitsPerSec(0), '0 bps');
+  assert.equal(formatBitsPerSec(-4), '0 bps');
+  assert.equal(formatBitsPerSec(Number.NaN), '0 bps');
+  assert.equal(formatBitsPerSec(50), '400 bps');
+  assert.equal(formatBitsPerSec(125), '1.00 kbps');
+  assert.equal(formatBitsPerSec(3_300_000), '26.4 Mbps');
+  assert.equal(formatBitsPerSec(125_000_000), '1.00 Gbps');
+  assert.equal(formatBitsPerSec(12_500_000_000_000), '100000 Gbps', 'stays in the top unit');
+});
+
+test('splitBitsPerSec separates number and unit', () => {
+  assert.deepEqual(splitBitsPerSec(3_300_000), { value: '26.4', unit: 'Mbps' });
+  assert.deepEqual(splitBitsPerSec(0), { value: '0', unit: 'bps' });
+});
+
+test('niceCeil gives a steady 1-2-5 ceiling', () => {
+  assert.equal(niceCeil(0), 1);
+  assert.equal(niceCeil(-3), 1);
+  assert.equal(niceCeil(Number.NaN), 1);
+  assert.equal(niceCeil(0.7), 1);
+  assert.equal(niceCeil(1.3), 2);
+  assert.equal(niceCeil(2.1), 5);
+  assert.equal(niceCeil(5.5), 10);
+  assert.equal(niceCeil(3_300_000), 5_000_000);
+  assert.equal(niceCeil(5_000_000), 5_000_000, 'an exact step is kept');
+  for (const v of [1, 7, 42, 999, 123_456, 9e9]) assert.ok(niceCeil(v) >= v, String(v));
+});
+
+test('truncate shortens with an ellipsis and never splits characters', () => {
+  assert.equal(truncate('short', 10), 'short');
+  assert.equal(truncate('abcdefghij', 6), 'abcde…');
+  assert.equal(truncate('abc', 3), 'abc');
+  assert.equal(truncate('', 5), '');
+  assert.equal(truncate('😀😀😀😀', 3), '😀😀…');
+  assert.equal(truncate('abcdef', 0), 'a…', 'always keeps at least one character');
 });
 
 test('protoName', () => {

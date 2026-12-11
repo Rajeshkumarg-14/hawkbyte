@@ -59,6 +59,11 @@ fn main() -> ExitCode {
             continue;
         }
         next += Duration::from_secs(1);
+        if !cap.is_alive() {
+            // The trace session was stopped from outside or closed by Windows. Exit so the app
+            // sees the pipe close and reports it, instead of idling with nothing to report.
+            return ExitCode::from(71);
+        }
         let now = unix_now();
         let (parsed, dropped) = cap.counters();
         let mut msgs = agg.drain(now);

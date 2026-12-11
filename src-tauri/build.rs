@@ -2,6 +2,8 @@
 // `allow-<name>` permission that capabilities/main.json must grant explicitly.
 const COMMANDS: &[&str] = &[
     "get_status",
+    "get_live",
+    "get_today",
     "list_networks",
     "usage_by_app",
     "usage_by_network",

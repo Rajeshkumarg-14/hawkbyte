@@ -11,7 +11,9 @@ Built for people on metered connections such as phone hotspots, where "why did I
 - **Per-app bytes**: attributes traffic to the process that sent or received it (TCP and UDP/QUIC) using Windows' own ETW kernel network events.
 - **App-wise, Wi-Fi-wise and app x Wi-Fi breakdowns**: which app used how much, how much each network used, and which app used which network.
 - **Drilldown**: app, then remote host, then per-minute samples.
+- **Live page**: current internet speed with a gliding live chart, the five apps using the most right now (reordering as it changes), today's total and your data cap. Pause any time.
 - **History that persists**: local SQLite with hourly and daily rollups and configurable retention.
+- **Resilient**: unsaved data is held and retried if the database is busy or the disk is full; a damaged history file is set aside (never deleted) and a fresh one started; every background wait is bounded so quitting cannot hang; a silent or crashed capture helper is detected and reported.
 - **Private by design**: no telemetry, no accounts, no network calls of its own.
 
 ## How it works
@@ -51,11 +53,18 @@ cargo build --release -p hawkbyte-app -p hawkbyte-collector
 
 Preview the interface in a browser with sample data (no Rust needed): `npm run preview --prefix ui`, then open `http://127.0.0.1:18780/`.
 
-End-to-end test (needs an elevated PowerShell; downloads 30 MB and checks it through every layer):
+Test scripts (all use an isolated temporary data folder and stop only what they start):
 
 ```powershell
-.\scripts\e2e.ps1
+node scripts/e2e-app.mjs target/release/hawkbyte.exe      # drives the real window; one UAC approval; downloads 30 MB
+node scripts/e2e-app.mjs target/release/hawkbyte.exe --skip-capture   # same without the UAC steps
+.\scripts\soak.ps1            # opens/closes the window repeatedly; memory, handles and threads must return to baseline
+.\scripts\recovery-test.ps1   # starts with a damaged database; it must be kept aside and a new one started
+.\scripts\smoke.ps1           # idle memory and CPU of the tray-only app
+.\scripts\e2e.ps1             # capture engine only (elevated PowerShell)
 ```
+
+Idle cost, measured on the release build: tray-only about 4 MB private memory and 0% CPU. With the window open the web view adds roughly 250 MB, which is released when the window is closed.
 
 ## License
 

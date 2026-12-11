@@ -16,8 +16,11 @@ use hawkbyte_win::registry;
 use serde::Deserialize;
 use tauri::State;
 
+use hawkbyte_core::timeutil::{day_start_ts, local_day};
+
 use crate::capture;
-use crate::state::{AppState, StatusView, AUTOSTART_NAME};
+use crate::live::{self, LiveApp, SpeedPoint};
+use crate::state::{lock, AppState, CaptureState, NetInfo, StatusView, AUTOSTART_NAME};
 use crate::view::{self, BudgetView, SettingsView};
 
 type St<'a> = State<'a, AppState>;
@@ -125,6 +128,59 @@ pub struct ExportArgs {
 #[tauri::command]
 pub async fn get_status(state: St<'_>) -> Res<StatusView> {
     Ok(state.status_view())
+}
+
+/// What the Live page shows: current speed, a short history, and the busiest apps right now.
+#[derive(serde::Serialize)]
+pub struct LiveView {
+    rx: f64,
+    tx: f64,
+    history: Vec<SpeedPoint>,
+    top: Vec<LiveApp>,
+    capture: CaptureState,
+    network: Option<NetInfo>,
+    window_secs: i64,
+}
+
+#[tauri::command]
+pub async fn get_live(state: St<'_>) -> Res<LiveView> {
+    let snap = lock(&state.shared.live).snapshot(now(), 5);
+    let (capture, network) = {
+        let st = lock(&state.shared.status);
+        (st.capture, st.network.clone())
+    };
+    Ok(LiveView {
+        rx: snap.rx,
+        tx: snap.tx,
+        history: snap.history,
+        top: snap.top,
+        capture,
+        network,
+        window_secs: live::WINDOW_SECS,
+    })
+}
+
+#[derive(serde::Serialize)]
+pub struct TodayView {
+    tx: i64,
+    rx: i64,
+    /// Local midnight, unix seconds.
+    since: i64,
+}
+
+/// Start of the local day containing `now`.
+fn today_start(now: i64, tz_offset: i64) -> i64 {
+    day_start_ts(local_day(now, tz_offset), tz_offset)
+}
+
+#[tauri::command]
+pub async fn get_today(state: St<'_>) -> Res<TodayView> {
+    let n = now();
+    let since = today_start(n, state.tz_offset);
+    let (tx, rx) = ro(&state)?
+        .iface_total(Range::new(since, n + 60).map_err(msg)?)
+        .map_err(msg)?;
+    Ok(TodayView { tx, rx, since })
 }
 
 #[tauri::command]
@@ -330,6 +386,26 @@ mod tests {
                 .is_err()
         );
         assert!(parse::<TimelineArgs>(r#"{"range":{"from":1,"to":2},"bucket":"week"}"#).is_err());
+    }
+
+    #[test]
+    fn today_starts_at_local_midnight() {
+        use hawkbyte_core::timeutil::days_from_civil;
+        let ist = 19_800;
+        // 2026-12-10 20:00 UTC is 01:30 on 11 Dec in India: today began at 11 Dec 00:00 IST.
+        let now = days_from_civil(2026, 12, 10) * 86_400 + 20 * 3600;
+        assert_eq!(
+            today_start(now, ist),
+            days_from_civil(2026, 12, 11) * 86_400 - ist
+        );
+        assert_eq!(today_start(now, 0), days_from_civil(2026, 12, 10) * 86_400);
+        let midnight = today_start(now, ist);
+        assert_eq!(
+            today_start(midnight, ist),
+            midnight,
+            "midnight belongs to the new day"
+        );
+        assert_eq!(today_start(midnight - 1, ist), midnight - 86_400);
     }
 
     #[test]

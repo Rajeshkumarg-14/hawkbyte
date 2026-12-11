@@ -102,6 +102,30 @@ function budgetView(): BudgetView {
 
 const delay = <T>(v: T, ms = 120) => new Promise<T>((res) => setTimeout(() => res(v), ms));
 
+// ---- live widgets: a smooth random walk so the speed chart and top-5 reordering look real ----
+const live = rng(7);
+let speedRx = 3_500_000; // bytes per second
+let speedTx = 220_000;
+const speedHist: { t: number; rx: number; tx: number }[] = [];
+const appRates = new Map<string, number>(APPS.map(([n, w]) => [n, w * 9_000 * live()]));
+
+function liveSnapshot() {
+  const t = Math.floor(Date.now() / 1000);
+  speedRx = Math.max(40_000, Math.min(11_000_000, speedRx * (0.82 + live() * 0.38)));
+  speedTx = Math.max(5_000, Math.min(1_200_000, speedTx * (0.8 + live() * 0.4)));
+  if (speedHist.length === 0) {
+    for (let i = 90; i > 0; i--) speedHist.push({ t: t - i, rx: speedRx * (0.6 + live() * 0.8), tx: speedTx * (0.6 + live() * 0.8) });
+  }
+  const last = speedHist[speedHist.length - 1];
+  if (!last || last.t !== t) speedHist.push({ t, rx: speedRx, tx: speedTx });
+  while (speedHist.length > 90) speedHist.shift();
+  for (const [n, r] of appRates) appRates.set(n, Math.max(500, r * (0.7 + live() * 0.65)));
+  const top = capture === 'running'
+    ? [...appRates.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, rx]) => ({ name, path: `C:\\Program Files\\${name}`, rx, tx: rx * 0.07 }))
+    : [];
+  return { rx: speedRx, tx: speedTx, history: [...speedHist], top, capture, network: { name: "RK's M55", kind: 'wifi', metered: false }, window_secs: 8 };
+}
+
 export async function mockInvoke(cmd: string, a: Record<string, unknown>): Promise<unknown> {
   const rg = a['range'] as Range | undefined;
   const net = (a['network_id'] as number | null | undefined) ?? undefined;
@@ -116,8 +140,16 @@ export async function mockInvoke(cmd: string, a: Record<string, unknown>): Promi
         version: '0.1.0', capture, schema_version: 1,
         network: { name: "RK's M55", kind: 'wifi', metered: false },
         beat: capture === 'running' ? { parsed: 48213, dropped: 0 } : null,
+        storage_ok: q !== 'storage',
+        notice: q === 'notice' ? 'Your usage history file was damaged, so Hawkbyte started a new one. The old file was kept as hawkbyte.db.damaged-1796964166.' : null,
       };
       return delay(s, 40);
+    }
+    case 'get_live': return delay(liveSnapshot(), 20);
+    case 'get_today': {
+      const startHour = Math.floor(NOW / 86_400) * 24;
+      const rows = hours.filter((h) => h.hour >= startHour);
+      return delay({ tx: rows.reduce((s, h) => s + h.tx, 0), rx: rows.reduce((s, h) => s + h.rx, 0), since: startHour * 3600 }, 40);
     }
     case 'list_networks': return delay(NETS);
     case 'usage_by_app': {

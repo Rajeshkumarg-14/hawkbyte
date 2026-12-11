@@ -36,25 +36,24 @@ export function Diagnostics({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <section aria-labelledby="dg-h">
-      <h2 id="dg-h">Diagnostics</h2>
-      {err && <p className="danger" role="alert">{err}</p>}
-      <StateView result={st} onRetry={reload}>
+    <section aria-label="Diagnostics" className="panel" style={{ padding: '0 var(--s-5)' }}>
+      {err && <p className="danger toast" role="alert" style={{ paddingTop: 'var(--s-4)' }}>{err}</p>}
+      <StateView result={st} onRetry={reload} skeleton="block">
         {(s) => (
           <>
-            <div className="card">
+            <div className="section">
               <h3>Full capture (per-app bytes)</h3>
-              <p>{CAPTURE_TEXT[s.capture]}</p>
-              <p className="hint">Per-app tracking reads Windows kernel network events, which needs administrator permission. Hawkbyte asks once each time you start it, and runs a small separate helper that accepts no commands and writes no files.</p>
+              <p aria-live="polite">{busy && s.capture !== 'running' ? 'Waiting for the administrator prompt. Look for the Windows shield window or a blinking taskbar icon.' : CAPTURE_TEXT[s.capture]}</p>
+              <p className="hint">Per-app tracking reads Windows kernel network events, which needs administrator permission. Hawkbyte asks once each time you start it and runs a small separate helper that accepts no commands and writes no files.</p>
               {s.capture === 'running' ? (
-                <button type="button" className="btn" disabled={busy} onClick={() => run('stop')}>Stop capture</button>
+                <button type="button" className={busy ? 'btn is-busy' : 'btn'} disabled={busy} onClick={() => run('stop')}>Stop capture</button>
               ) : (
-                <button type="button" className="btn primary" disabled={busy || s.capture === 'starting'} onClick={() => run('start')}>Start full capture</button>
+                <button type="button" className={busy ? 'btn primary is-busy' : 'btn primary'} disabled={busy || s.capture === 'starting'} onClick={() => run('start')}>Start full capture</button>
               )}
               {s.beat && <p className="hint">Events read: {s.beat.parsed.toLocaleString()} · dropped: {s.beat.dropped.toLocaleString()}</p>}
             </div>
 
-            <div className="card">
+            <div className="section">
               <h3>Current network</h3>
               {s.network ? (
                 <dl className="facts">
@@ -62,13 +61,13 @@ export function Diagnostics({ onChanged }: { onChanged: () => void }) {
                   <div><dt>Type</dt><dd>{s.network.kind}</dd></div>
                   <div><dt>Windows treats it as metered</dt><dd>{s.network.metered ? 'Yes' : 'No'}</dd></div>
                 </dl>
-              ) : <p>Offline: no internet connection.</p>}
+              ) : <p className="muted">Offline: no internet connection.</p>}
               {s.network && !s.network.metered && s.network.kind === 'wifi' && (
                 <p className="hint">Tip: if this is a phone hotspot, set it to “Metered connection” in Windows Settings &gt; Network &amp; internet &gt; Wi-Fi so Windows also limits background downloads.</p>
               )}
             </div>
 
-            <div className="card">
+            <div className="section">
               <h3>About</h3>
               <dl className="facts">
                 <div><dt>Version</dt><dd>{s.version}</dd></div>
@@ -77,15 +76,17 @@ export function Diagnostics({ onChanged }: { onChanged: () => void }) {
               </dl>
             </div>
 
-            <div className="card">
+            <div className="section">
               <h3>Check it with Windows’ own tools</h3>
               <p className="hint">Handy to confirm what Hawkbyte shows. These only read information.</p>
               <ul className="tools">
                 {WINDOWS_TOOLS.map((t) => (
                   <li key={t.cmd}>
-                    <div><strong>{t.label}</strong><span className="hint"> {t.why}</span></div>
-                    <code>{t.cmd}</code>
-                    <button type="button" className="linklike" onClick={() => copy(t.cmd)}>{copied === t.cmd ? 'Copied' : 'Copy'}</button>
+                    <div><strong>{t.label}</strong> <span className="muted">{t.why}</span></div>
+                    <div className="row">
+                      <code>{t.cmd}</code>
+                      <button type="button" className="linklike" onClick={() => copy(t.cmd)}>{copied === t.cmd ? 'Copied' : 'Copy'}</button>
+                    </div>
                   </li>
                 ))}
               </ul>

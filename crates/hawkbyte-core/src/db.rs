@@ -205,8 +205,32 @@ impl Store {
 
     // ---------------------------------------------------------------- ingest
 
+    /// Forget cached row ids. Required after a failed write: the transaction rolled back, so ids
+    /// cached while it ran may point at rows that no longer exist.
+    fn clear_caches(&mut self) {
+        self.apps.clear();
+        self.remotes.clear();
+        self.networks.clear();
+        self.flows.clear();
+    }
+
+    /// Fold the write-ahead log back into the main database file and shrink it.
+    pub fn checkpoint(&self) -> Result<()> {
+        self.conn
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        Ok(())
+    }
+
     /// Store a batch in one transaction, updating minute, hour and day rollups.
     pub fn ingest(&mut self, samples: &[FlowSample], tz_offset_secs: i64) -> Result<IngestStats> {
+        let result = self.ingest_inner(samples, tz_offset_secs);
+        if result.is_err() {
+            self.clear_caches();
+        }
+        result
+    }
+
+    fn ingest_inner(&mut self, samples: &[FlowSample], tz_offset_secs: i64) -> Result<IngestStats> {
         if samples.len() > MAX_BATCH {
             return Err(CoreError::Invalid("batch too large"));
         }
@@ -260,6 +284,21 @@ impl Store {
 
     /// Adapter-level bytes for one minute. Works without admin; the quota is computed from it.
     pub fn record_iface(
+        &mut self,
+        name: &str,
+        kind: &str,
+        ts: i64,
+        tx_b: u64,
+        rx_b: u64,
+    ) -> Result<()> {
+        let result = self.record_iface_inner(name, kind, ts, tx_b, rx_b);
+        if result.is_err() {
+            self.clear_caches();
+        }
+        result
+    }
+
+    fn record_iface_inner(
         &mut self,
         name: &str,
         kind: &str,
@@ -945,6 +984,56 @@ mod tests {
         s.ingest(&[sample("old", [3, 3, 3, 3], 443, 2, 2, T0)], 0)
             .unwrap();
         assert_eq!(s.count("flows").unwrap(), 2);
+    }
+
+    #[test]
+    fn a_failed_batch_does_not_poison_the_id_caches() {
+        // The first sample introduces a brand-new app and is cached while the transaction runs;
+        // the second is invalid, so everything rolls back. A retry must not trust that cache.
+        let mut s = Store::open_memory().unwrap();
+        let good = sample("fresh", [1, 1, 1, 1], 443, 3, 4, T0);
+        let mut bad = sample("x", [2, 2, 2, 2], 443, 1, 1, T0);
+        bad.ts = -1;
+        assert!(s.ingest(&[good.clone(), bad], 0).is_err());
+        assert_eq!(s.count("apps").unwrap(), 0, "rolled back");
+        s.ingest(&[good], 0)
+            .expect("a retry after a rollback must succeed");
+        let r = Range::new(T0 - 60, T0 + 60).unwrap();
+        let u = s.usage_by_app(r, 5).unwrap();
+        assert_eq!((u[0].name.as_str(), u[0].tx, u[0].rx), ("fresh", 3, 4));
+    }
+
+    #[test]
+    fn a_failed_iface_write_also_clears_caches() {
+        let mut s = Store::open_memory().unwrap();
+        s.record_iface("net", "wifi", T0, 1, 1).unwrap();
+        s.connection()
+            .execute_batch("PRAGMA query_only=ON")
+            .unwrap();
+        assert!(s.record_iface("net", "wifi", T0, 1, 1).is_err());
+        s.connection()
+            .execute_batch("PRAGMA query_only=OFF")
+            .unwrap();
+        s.record_iface("net", "wifi", T0 + 60, 2, 2)
+            .expect("works again once writable");
+        assert_eq!(
+            s.iface_total(Range::new(T0 - 60, T0 + 600).unwrap())
+                .unwrap(),
+            (3, 3)
+        );
+    }
+
+    #[test]
+    fn checkpoint_runs_on_file_and_memory_databases() {
+        let dir = std::env::temp_dir().join(format!("hawkbyte-ckpt-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut s = Store::open(&dir.join("c.db")).unwrap();
+        s.ingest(&[sample("a", [1, 1, 1, 1], 443, 1, 1, T0)], 0)
+            .unwrap();
+        s.checkpoint().unwrap();
+        Store::open_memory().unwrap().checkpoint().unwrap();
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -14,6 +14,7 @@ export function Budget() {
   const [resetDay, setResetDay] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -21,8 +22,9 @@ export function Budget() {
     const v = validateBudget(amount, unit, resetDay);
     if (!v.ok) { setError(v.error); return; }
     setError(null);
+    setSaving(true);
     const b: BudgetInput = { cap_bytes: v.bytes, period, reset_day: resetDay };
-    try { await ipc.setBudget(b); setSaved(true); reload(); } catch (err) { setError(err instanceof Error ? err.message : 'Could not save.'); }
+    try { await ipc.setBudget(b); setSaved(true); reload(); } catch (err) { setError(err instanceof Error ? err.message : 'Could not save.'); } finally { setSaving(false); }
   }
 
   async function remove() {
@@ -30,26 +32,29 @@ export function Budget() {
   }
 
   return (
-    <section aria-labelledby="bg-h">
-      <h2 id="bg-h">Data cap</h2>
-      <p className="hint">Track a hotspot quota. Hawkbyte warns at 50%, 80% and 100% of the cap, once per period.</p>
-      <StateView result={view} onRetry={reload}>
-        {(b) => (
-          <div className="card">
-            {b.budget ? (
+    <section aria-label="Data cap" className="panel" style={{ padding: '0 var(--s-5)' }}>
+      <div className="section">
+        <h3>Current period</h3>
+        <p className="hint">Track a hotspot quota. Hawkbyte warns at 50%, 80% and 100% of the cap, once per period. Usage comes from adapter totals, so it works without admin rights.</p>
+        <StateView result={view} onRetry={reload} skeleton="block">
+          {(b) =>
+            b.budget ? (
               <>
                 <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, b.percent)} aria-label="Data cap used">
                   <i className={b.over ? 'over' : b.percent >= 80 ? 'warn' : ''} style={{ width: `${Math.min(100, b.percent)}%` }} />
                 </div>
                 <p><strong>{formatBytes(b.used)}</strong> of {formatBytes(b.budget.cap_bytes)} used ({b.percent}%).{b.over && <strong className="danger"> Over the cap.</strong>}</p>
-                <p className="hint">Period: {formatTime(b.period_start, 'day')} to {formatTime(b.period_end, 'day')} ({b.budget.period}, resets on day {b.budget.reset_day}). Counted from adapter totals, so it works without admin rights.</p>
+                <p className="hint">{formatTime(b.period_start, 'day')} to {formatTime(b.period_end, 'day')} · {b.budget.period}{b.budget.period === 'month' ? `, resets on day ${b.budget.reset_day}` : ''}</p>
                 <button type="button" className="btn" onClick={remove}>Remove cap</button>
               </>
-            ) : <p>No cap set.</p>}
-          </div>
-        )}
-      </StateView>
-      <form onSubmit={save} noValidate className="card form" aria-label="Set a data cap">
+            ) : (
+              <p className="muted">No cap set. Add one below to start tracking.</p>
+            )
+          }
+        </StateView>
+      </div>
+      <form onSubmit={save} noValidate className="section form" aria-label="Set a data cap">
+        <h3>Set a cap</h3>
         <label className="field"><span>Cap</span>
           <span className="row">
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? 'bg-err' : undefined} />
@@ -58,7 +63,7 @@ export function Budget() {
         </label>
         <label className="field"><span>Period</span>
           <select value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
-            <option value="day">Per day</option><option value="week">Per week (Mon start)</option><option value="month">Per month</option>
+            <option value="day">Per day</option><option value="week">Per week (Monday start)</option><option value="month">Per month</option>
           </select>
         </label>
         {period === 'month' && (
@@ -66,9 +71,9 @@ export function Budget() {
             <input type="number" min={1} max={28} value={resetDay} onChange={(e) => setResetDay(Number(e.target.value))} />
           </label>
         )}
-        {error && <p id="bg-err" className="danger" role="alert">{error}</p>}
-        {saved && <p role="status" className="ok">Saved.</p>}
-        <button type="submit" className="btn primary">Save cap</button>
+        {error && <p id="bg-err" className="danger toast" role="alert">{error}</p>}
+        {saved && <p role="status" className="ok toast">Saved.</p>}
+        <div><button type="submit" className={saving ? 'btn primary is-busy' : 'btn primary'} disabled={saving}>Save cap</button></div>
       </form>
     </section>
   );

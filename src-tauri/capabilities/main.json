@@ -5,6 +5,8 @@
   "windows": ["main"],
   "permissions": [
     "allow-get-status",
+    "allow-get-live",
+    "allow-get-today",
     "allow-list-networks",
     "allow-usage-by-app",
     "allow-usage-by-network",

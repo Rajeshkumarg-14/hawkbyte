@@ -85,6 +85,43 @@ export interface Status {
   network: ActiveNetwork | null;
   beat: { parsed: number; dropped: number } | null;
   schema_version: number;
+  /** False while saving to the database keeps failing. Data is held and retried, not lost. */
+  storage_ok: boolean;
+  /** One-time message, for example after a damaged history file was replaced. */
+  notice: string | null;
+}
+
+export interface SpeedPoint {
+  /** Unix seconds. */
+  t: number;
+  /** Bytes per second. */
+  rx: number;
+  tx: number;
+}
+
+export interface LiveApp {
+  name: string;
+  path: string;
+  /** Average bytes per second over the last few seconds. */
+  rx: number;
+  tx: number;
+}
+
+export interface LiveView {
+  rx: number;
+  tx: number;
+  history: SpeedPoint[];
+  top: LiveApp[];
+  capture: CaptureState;
+  network: ActiveNetwork | null;
+  window_secs: number;
+}
+
+export interface Today {
+  tx: number;
+  rx: number;
+  /** Local midnight, unix seconds. */
+  since: number;
 }
 
 export interface Settings {

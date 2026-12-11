@@ -21,42 +21,41 @@ export function Settings({ range }: { range: Range }) {
   }
 
   return (
-    <section aria-labelledby="st-h">
-      <h2 id="st-h">Settings</h2>
-      {err && <p className="danger" role="alert">{err}</p>}
-      <StateView result={s} onRetry={reload}>
+    <section aria-label="Settings" className="panel" style={{ padding: '0 var(--s-5)' }}>
+      {err && <p className="danger toast" role="alert" style={{ paddingTop: 'var(--s-4)' }}>{err}</p>}
+      <StateView result={s} onRetry={reload} skeleton="block">
         {(v) => (
           <>
-            <div className="card">
+            <div className="section">
               <div className="switch-row">
                 <div>
                   <h3 id="sw-l">Start with Windows</h3>
-                  <p id="sw-d" className="hint">Starts quietly in the system tray at sign-in, with no window open, so it uses very little memory and CPU. It waits about 45 seconds after sign-in and samples gently while hidden.</p>
+                  <p id="sw-d" className="hint">Starts quietly in the system tray at sign-in with no window open, so it uses very little memory and CPU. It waits about 45 seconds after sign-in and samples gently while hidden.</p>
                 </div>
                 <button type="button" role="switch" aria-checked={v.start_with_windows} aria-labelledby="sw-l" aria-describedby="sw-d" className="switch" disabled={busy} onClick={() => toggle(!v.start_with_windows)}><i /></button>
               </div>
               {v.start_with_windows && !v.start_effective && (
-                <p className="danger" role="alert">Windows has this turned off in Settings &gt; Apps &gt; Startup (or Task Manager). Turn it on there for Hawkbyte to start at sign-in.</p>
+                <p className="danger toast" role="alert">Windows has this turned off in Settings &gt; Apps &gt; Startup (or Task Manager). Turn it on there for Hawkbyte to start at sign-in.</p>
               )}
-              <p className="hint">At sign-in, Hawkbyte tracks adapter totals and your data cap without admin rights. Per-app detail starts after you click “Start full capture” (one administrator prompt).</p>
+              <p className="hint">At sign-in Hawkbyte tracks adapter totals and your data cap without admin rights. Per-app detail starts after you click “Start full capture” (one administrator prompt).</p>
             </div>
 
-            <div className="card">
+            <div className="section">
               <h3>History</h3>
               <p className="hint">Minute detail is kept for {v.minute_days} days and hourly totals for {v.hour_days} days. Daily totals are kept forever.</p>
             </div>
 
-            <div className="card">
+            <div className="section">
               <h3>Export</h3>
-              <p className="hint">Exports the current time range as a file in your Downloads folder.</p>
+              <p className="hint">Saves the current time range as a file in your Downloads folder.</p>
               <div className="row">
                 <button type="button" className="btn" onClick={() => doExport('csv')}>Export CSV</button>
                 <button type="button" className="btn" onClick={() => doExport('json')}>Export JSON</button>
               </div>
-              {msg && <p role="status" className="ok">{msg}</p>}
+              {msg && <p role="status" className="ok toast" style={{ marginTop: 'var(--s-3)' }}>{msg}</p>}
             </div>
 
-            <div className="card">
+            <div className="section">
               <h3>Remote host owners</h3>
               <p className="hint">{v.geo_rows > 0 ? `${v.geo_rows.toLocaleString()} address ranges loaded.` : 'Optional: place an ip2asn-combined.tsv file in the Hawkbyte data folder to show who owns each remote address. Hawkbyte never downloads it for you.'}</p>
             </div>

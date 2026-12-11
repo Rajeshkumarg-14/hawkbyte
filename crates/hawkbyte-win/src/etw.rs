@@ -261,6 +261,12 @@ impl Capture {
     pub fn events(&self) -> &Receiver<NetEvent> {
         &self.rx
     }
+
+    /// False once the trace worker has stopped: the session was stopped from outside, or
+    /// Windows closed it. The caller should stop rather than wait for events that will not come.
+    pub fn is_alive(&self) -> bool {
+        self.worker.as_ref().is_some_and(|w| !w.is_finished())
+    }
 }
 
 impl Drop for Capture {

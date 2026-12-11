@@ -16,6 +16,8 @@ import type {
   SpanRow,
   Status,
   TimelinePoint,
+  LiveView,
+  Today,
 } from './types.ts';
 
 declare const __PREVIEW__: boolean;
@@ -41,6 +43,8 @@ async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise
 
 export const ipc = {
   status: () => call<Status>('get_status'),
+  live: () => call<LiveView>('get_live'),
+  today: () => call<Today>('get_today'),
   networks: () => call<NetworkInfo[]>('list_networks'),
   usageByApp: (range: Range, networkId?: number, limit = 200) =>
     call<AppUsage[]>('usage_by_app', { range, network_id: networkId ?? null, limit }),
