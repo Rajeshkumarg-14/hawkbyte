@@ -35,8 +35,20 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
 
-      # The app's build script requires the bundled collector exe to exist (it is an installer resource).
-      - name: Build the collector (needed by the app's build script)
+      - name: UI dependencies (lockfile exactly)
+        run: npm ci --prefix ui
+
+      # The Tauri crate embeds ui/dist at compile time, so the UI must be built before any Rust lint or test.
+      - name: UI production build
+        run: npm run build --prefix ui
+
+      - name: UI production build has no sample data
+        shell: pwsh
+        run: |
+          if ((Get-Content ui/dist/app.js -Raw) -match 'Home WiFi') { throw 'The production bundle contains preview sample data.' }
+
+      # The app's build script also requires the bundled collector exe to exist (it is an installer resource).
+      - name: Build the collector
         run: cargo build --release -p hawkbyte-collector
 
       - name: Lint
@@ -44,9 +56,6 @@ jobs:
 
       - name: Rust tests
         run: cargo test --workspace --no-fail-fast
-
-      - name: UI dependencies (lockfile exactly)
-        run: npm ci --prefix ui
 
       - name: UI typecheck
         run: npm run typecheck --prefix ui
@@ -56,9 +65,3 @@ jobs:
 
       - name: UI dependency audit (production)
         run: npm audit --omit=dev --prefix ui
-
-      - name: UI production build has no sample data
-        shell: pwsh
-        run: |
-          npm run build --prefix ui
-          if ((Get-Content ui/dist/app.js -Raw) -match 'Home WiFi') { throw 'The production bundle contains preview sample data.' }

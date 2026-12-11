@@ -39,11 +39,14 @@ jobs:
       - name: Test before packaging
         shell: pwsh
         run: |
+          npm ci --prefix ui
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+          npm run build --prefix ui
+          if ($LASTEXITCODE -ne 0) { throw 'UI build failed' }
           cargo build --release -p hawkbyte-collector
           if ($LASTEXITCODE -ne 0) { throw 'Collector build failed' }
           cargo test --workspace --no-fail-fast
           if ($LASTEXITCODE -ne 0) { throw 'Rust tests failed' }
-          npm ci --prefix ui
           node --test ui/tests
           if ($LASTEXITCODE -ne 0) { throw 'UI tests failed' }
 

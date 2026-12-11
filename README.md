@@ -52,7 +52,8 @@ Download `Hawkbyte_<version>_x64-setup.exe` from the releases page and run it. I
 Requirements: Windows 11, Rust (version pinned in `rust-toolchain.toml`), Visual Studio Build Tools, Node.js.
 
 ```powershell
-cargo build --release -p hawkbyte-collector   # once: the app's build script expects the bundled collector to exist
+npm ci --prefix ui; npm run build --prefix ui   # once: the app embeds the built UI
+cargo build --release -p hawkbyte-collector     # once: the app's build script expects the bundled collector to exist
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
