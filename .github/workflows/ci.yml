@@ -61,7 +61,7 @@ jobs:
         run: npm run typecheck --prefix ui
 
       - name: UI tests
-        run: node --test ui/tests
+        run: npm test --prefix ui
 
       - name: UI dependency audit (production)
         run: npm audit --omit=dev --prefix ui
