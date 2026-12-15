@@ -1,8 +1,8 @@
 {
   "status": "released",
   "repo": "https://github.com/Rajeshkumarg-14/hawkbyte",
-  "version": "0.1.0",
-  "url": "https://github.com/Rajeshkumarg-14/hawkbyte/releases/download/v0.1.0/Hawkbyte_0.1.0_x64-setup.exe",
-  "bytes": 3125577,
-  "sha256": "85267dc6b317f652cd0c2d8e7cd84d87d5af8987b901937969406c7c8fbaefa9"
+  "version": "0.2.0",
+  "url": "https://github.com/Rajeshkumarg-14/hawkbyte/releases/download/v0.2.0/Hawkbyte_0.2.0_x64-setup.exe",
+  "bytes": 3303530,
+  "sha256": "dbe68a5ddbc2ed4eb2102508d54ade379a6add5e9fc0149127086414ea6b1622"
 }
