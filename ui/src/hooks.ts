@@ -103,3 +103,22 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[]): [As
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return [value, reload];
 }
+
+/** Eases a displayed number towards its new value. Jumps straight there under reduced motion. */
+export function useTween(target: number, ms = 600): number {
+  const [value, setValue] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { from.current = target; setValue(target); return; }
+    const start = from.current;
+    const t0 = performance.now();
+    let raf = requestAnimationFrame(function step(now) {
+      const p = Math.min(1, (now - t0) / ms);
+      from.current = start + (target - start) * (1 - (1 - p) ** 3);
+      setValue(from.current);
+      if (p < 1) raf = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return value;
+}

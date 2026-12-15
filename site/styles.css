@@ -1,6 +1,6 @@
 /* A calm instrument panel: same amber (action / sent) and teal (received) as the app. */
 :root{
-  --bg:#070c10; --surface:#0f181d; --raise:#16232a; --text:#eef4f6; --muted:#a3b8c1; --border:#203139;
+  --bg:#000000; --surface:#0a0a0a; --raise:#161616; --text:#eef4f6; --muted:#a3b8c1; --border:#242424;
   --accent:#ffb224; --accent-ink:#1a1100; --teal:#35d1bd; --focus:#7cc4ff;
   --glow:rgb(53 209 189 / .22); --glow2:rgb(255 178 36 / .16); --dots:rgb(255 255 255 / .07);
   --lift:0 40px 80px -40px rgb(0 0 0 / .8);

@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon.tsx';
 import { SkeletonBlock } from '../components/Skeleton.tsx';
 import { areaPath, ceilingFor, linePath, stepOf, type Geometry } from '../chart.ts';
 import { formatBitsPerSec, formatBytes, formatTime, niceCeil, percentOf, splitBitsPerSec } from '../format.ts';
-import { usePolled, useWidth } from '../hooks.ts';
+import { usePolled, useTween, useWidth } from '../hooks.ts';
 import { ipc } from '../ipc.ts';
 import type { BudgetView, LiveView, SpeedPoint, Today } from '../types.ts';
 
@@ -59,8 +59,8 @@ function WidgetHead({ id, title, aside }: { id: string; title: string; aside?: s
 /* ---------------------------------------------------------------- speed */
 
 function SpeedWidget({ data }: { data: LiveView | null }) {
-  const rx = splitBitsPerSec(data?.rx ?? 0);
-  const tx = splitBitsPerSec(data?.tx ?? 0);
+  const rx = splitBitsPerSec(useTween(data?.rx ?? 0));
+  const tx = splitBitsPerSec(useTween(data?.tx ?? 0));
   return (
     <section className="panel widget w-speed" aria-labelledby="w-speed">
       <WidgetHead id="w-speed" title="Internet speed" aside={data ? (data.network?.name ?? 'Offline') : undefined} />
@@ -102,6 +102,10 @@ function SpeedChart({ history }: { history: SpeedPoint[] }) {
       <svg width={width} height={CHART_H} viewBox={`0 0 ${width} ${CHART_H}`} role="img" aria-label="Live download and upload speed over the last 90 seconds">
         <defs>
           <clipPath id={clipId}><rect x={0} y={0} width={width} height={CHART_H} /></clipPath>
+          <linearGradient id={`${clipId}-fade`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="stop-top" />
+            <stop offset="1" className="stop-bottom" />
+          </linearGradient>
         </defs>
         {[0.5, 1].map((f) => (
           <line key={f} x1={0} x2={width} y1={CHART_H - f * (CHART_H - 8) - 4} y2={CHART_H - f * (CHART_H - 8) - 4} className="grid-line" />
@@ -109,7 +113,7 @@ function SpeedChart({ history }: { history: SpeedPoint[] }) {
         <g clipPath={`url(#${clipId})`}>
           {/* Re-keyed every second so the whole trace glides left by one step instead of jumping. */}
           <g key={newest} className="glide" style={{ ['--step' as string]: `${stepOf(width)}px` }}>
-            <path d={areaPath(rx, g)} className="area-rx" />
+            <path d={areaPath(rx, g)} fill={`url(#${clipId}-fade)`} />
             <path d={linePath(rx, g)} className="line-rx" />
             <path d={linePath(tx, g)} className="line-tx" />
           </g>
@@ -134,15 +138,18 @@ function TopWidget({ data, onGoto }: { data: LiveView | null; onGoto: Goto }) {
       {data === null ? (
         <SkeletonBlock lines={4} />
       ) : data.capture !== 'running' ? (
-        <div className="widget-empty">
-          <p>See which apps are using your connection right now.</p>
-          <p className="hint">This needs full capture, which asks for administrator permission once.</p>
-          <button type="button" className="btn primary" onClick={() => onGoto('diagnostics')}>
-            <Icon name="shield" size={16} /> Start full capture
-          </button>
+        <div className="top-empty">
+          <GhostRows />
+          <div className="widget-empty">
+            <p>See which apps are using your connection right now.</p>
+            <p className="hint">This needs full capture, which asks for administrator permission once.</p>
+            <button type="button" className="btn primary" onClick={() => onGoto('diagnostics')}>
+              <Icon name="shield" size={16} /> Start full capture
+            </button>
+          </div>
         </div>
       ) : top.length === 0 ? (
-        <div className="widget-empty"><p>Quiet right now.</p><p className="hint">No app has used the internet in the last few seconds.</p></div>
+        <div className="top-empty"><GhostRows /><div className="widget-empty"><p>Quiet right now.</p><p className="hint">No app has used the internet in the last few seconds.</p></div></div>
       ) : (
         <ol className="toplist" style={{ height: ROW * TOP_N }}>
           {top.map((a, i) => (
@@ -159,6 +166,15 @@ function TopWidget({ data, onGoto }: { data: LiveView | null; onGoto: Goto }) {
         </ol>
       )}
     </section>
+  );
+}
+
+/** Outline of the five rows that will appear here: decoration only, no invented app names or numbers. */
+function GhostRows() {
+  return (
+    <ol className="ghost" aria-hidden="true">
+      {Array.from({ length: TOP_N }, (_, i) => <li key={i}><i /><span><b /><em /></span></li>)}
+    </ol>
   );
 }
 
@@ -197,9 +213,12 @@ function CapWidget({ cap, onGoto }: { cap: BudgetView | null; onGoto: Goto }) {
         <SkeletonBlock lines={2} />
       ) : cap.budget ? (
         <>
-          <p className="big"><strong>{cap.percent}%</strong> <span>used</span></p>
-          <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, cap.percent)} aria-label="Data cap used">
-            <i className={cap.over ? 'over' : cap.percent >= 80 ? 'warn' : ''} style={{ width: `${Math.min(100, percentOf(cap.used, cap.budget.cap_bytes))}%` }} />
+          <div className="gauge" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, cap.percent)} aria-label="Data cap used">
+            <svg viewBox="0 0 120 70" aria-hidden="true">
+              <path className="gauge-track" d="M10 62a50 50 0 0 1 100 0" />
+              <path className={cap.over ? 'gauge-fill over' : cap.percent >= 80 ? 'gauge-fill warn' : 'gauge-fill'} d="M10 62a50 50 0 0 1 100 0" pathLength={100} style={{ strokeDasharray: `${Math.min(100, percentOf(cap.used, cap.budget.cap_bytes))} 100` }} />
+            </svg>
+            <p><strong>{cap.percent}%</strong> <span>used</span></p>
           </div>
           <p className="hint">{formatBytes(cap.used)} of {formatBytes(cap.budget.cap_bytes)}{cap.over ? ' · over the cap' : ''}</p>
           <button type="button" className="btn" onClick={() => onGoto('budget')}>Manage cap</button>

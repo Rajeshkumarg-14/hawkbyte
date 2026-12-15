@@ -61,7 +61,7 @@ export function App() {
       <a className="skip" href="#main">Skip to content</a>
       <aside className="rail">
         <div className="brand"><img src="logo.svg" alt="" /><span>Hawkbyte</span></div>
-        <nav className="nav" aria-label="Sections">
+        <nav className="nav" aria-label="Sections" style={{ ['--i' as string]: NAV.findIndex((n) => n.id === tab), ['--n' as string]: NAV.length }}>
           {NAV.map((n) => (
             <button key={n.id} type="button" className="nav-item" aria-current={tab === n.id ? 'page' : undefined} onClick={() => setTab(n.id)} title={n.label}>
               <Icon name={n.icon} />
