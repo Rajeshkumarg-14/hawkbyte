@@ -139,7 +139,7 @@ export async function mockInvoke(cmd: string, a: Record<string, unknown>): Promi
   switch (cmd) {
     case 'get_status': {
       const s: Status = {
-        version: '0.1.0', capture, schema_version: 1,
+        version: '0.2.0', capture, schema_version: 1,
         network: { name: "My Phone Hotspot", kind: 'wifi', metered: false },
         beat: capture === 'running' ? { parsed: 48213, dropped: 0 } : null,
         storage_ok: q !== 'storage',

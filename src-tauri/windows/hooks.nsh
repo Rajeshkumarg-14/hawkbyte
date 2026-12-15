@@ -8,7 +8,15 @@
   Pop $0
 !macroend
 
+!macro NSIS_HOOK_POSTINSTALL
+  ; "hawkbyte <command>" in any terminal: only the bin folder (with the launcher) goes on PATH.
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\path.ps1" add "$INSTDIR\bin"'
+  Pop $0
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\path.ps1" remove "$INSTDIR\bin"'
+  Pop $0
   nsExec::Exec 'taskkill /F /IM hawkbyte-collector.exe'
   Pop $0
   ; Remove the "start with Windows" entry the app may have created for the current user, so an

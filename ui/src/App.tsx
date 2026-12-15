@@ -84,6 +84,8 @@ export function App() {
         </div>
       </aside>
 
+      <p className="watermark">Rajesh Kumar G &middot; rajeshkumarg.com &middot; github.com/Rajeshkumarg-14</p>
+
       <div className="stage">
         <header className="bar">
           <img className="bar-logo" src="logo.svg" alt="" />

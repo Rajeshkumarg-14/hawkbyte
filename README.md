@@ -47,13 +47,26 @@ Download `Hawkbyte_<version>_x64-setup.exe` from the releases page and run it. I
 - **Windows 11** and the Microsoft Edge WebView2 Runtime (included with Windows 11) are required.
 - **The installer is not code-signed yet**, so Windows SmartScreen may warn. Check the download against the SHA-256 published with the release: `Get-FileHash .\Hawkbyte_<version>_x64-setup.exe -Algorithm SHA256`.
 
+## Command line
+
+The installer adds a `hawkbyte` command. Open a new terminal after installing:
+
+```powershell
+hawkbyte help        # all commands
+hawkbyte doctor      # check the installation and the history file
+hawkbyte status      # today's use and the current network
+hawkbyte top 7       # apps that used the most in the last 7 days
+hawkbyte startup on  # start with Windows (off to stop)
+hawkbyte update      # is there a newer version? (the only command that uses the network)
+```
+
 ## Build and test
 
 Requirements: Windows 11, Rust (version pinned in `rust-toolchain.toml`), Visual Studio Build Tools, Node.js.
 
 ```powershell
 npm ci --prefix ui; npm run build --prefix ui   # once: the app embeds the built UI
-cargo build --release -p hawkbyte-collector     # once: the app's build script expects the bundled collector to exist
+cargo build --release -p hawkbyte-collector -p hawkbyte-cli   # once: the app's build script expects the bundled programs to exist
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
@@ -99,3 +112,7 @@ Hawkbyte is free software under the **GNU Affero General Public License v3.0 or 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: see [SECURITY.md](SECURITY.md).
 
 The name and logo are not covered by the license grant. Please do not present a modified build as the official Hawkbyte.
+
+## Author
+
+Built by **Rajesh Kumar G**: [rajeshkumarg.com](https://rajeshkumarg.com) · [github.com/Rajeshkumarg-14](https://github.com/Rajeshkumarg-14)

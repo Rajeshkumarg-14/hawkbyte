@@ -269,3 +269,10 @@ footer a{margin-right:16px}
   html{scroll-behavior:auto}
   *,*::before,*::after,*::details-content{animation:none!important;transition:none!important}
 }
+
+/* author watermark */
+.watermark{position:fixed;z-index:12;right:14px;bottom:10px;padding:5px 12px;border-radius:999px;border:1px solid var(--border);
+  background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);color:var(--muted);font-size:.75rem;text-decoration:none;opacity:.75;transition:opacity .25s,color .25s}
+.watermark:hover,.watermark:focus-visible{opacity:1;color:var(--text)}
+@media (max-width:620px){.watermark{position:static;display:block;width:max-content;margin:0 auto 24px}}
+

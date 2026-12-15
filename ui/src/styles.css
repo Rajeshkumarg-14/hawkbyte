@@ -529,3 +529,8 @@ code { font-family: var(--mono); font-size: var(--fs-sm); background: var(--s2);
 .top-empty .widget-empty { z-index: 1; place-self: center; justify-items: center; text-align: center; max-width: 34ch; padding: var(--s-5);
   border-radius: var(--r-lg); background: color-mix(in srgb, var(--s1) 86%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--border); }
 
+/* author watermark: quiet, never in the way of a click */
+.watermark { position: fixed; z-index: 4; right: 14px; bottom: 6px; margin: 0; pointer-events: none; font-size: 11px; color: var(--t3); opacity: .6; }
+@media (max-width: 639px) { .watermark { position: static; grid-row: 2; text-align: center; padding: 0 var(--s-4) calc(84px + env(safe-area-inset-bottom)); }
+  .stage main { padding-bottom: var(--s-5); } }
+

@@ -31,7 +31,7 @@ $version = $conf.version
 
 Invoke-Step 'UI bundle (production)' { Push-Location ui; try { node build.mjs } finally { Pop-Location } }
 if ((Get-Content ui\dist\app.js -Raw) -match 'Home WiFi') { throw 'The production bundle contains preview sample data.' }
-Invoke-Step 'collector' { cargo build --release -p hawkbyte-collector }
+Invoke-Step 'collector and command-line tool' { cargo build --release -p hawkbyte-collector -p hawkbyte-cli }
 Invoke-Step 'app + installer' { & .\ui\node_modules\.bin\tauri.cmd build --bundles nsis }
 
 $installer = Get-ChildItem 'target\release\bundle\nsis' -Filter "Hawkbyte_${version}_x64-setup.exe" | Select-Object -First 1

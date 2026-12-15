@@ -1205,7 +1205,7 @@ dependencies = [
 
 [[package]]
 name = "hawkbyte-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hawkbyte-core",
  "hawkbyte-win",
@@ -1216,8 +1216,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hawkbyte-cli"
+version = "0.2.0"
+dependencies = [
+ "hawkbyte-core",
+ "hawkbyte-win",
+ "serde_json",
+]
+
+[[package]]
 name = "hawkbyte-collector"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hawkbyte-core",
  "hawkbyte-win",
@@ -1225,7 +1234,7 @@ dependencies = [
 
 [[package]]
 name = "hawkbyte-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1235,7 +1244,7 @@ dependencies = [
 
 [[package]]
 name = "hawkbyte-win"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hawkbyte-core",
  "thiserror 2.0.21",

@@ -10,12 +10,14 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Installer = (Join-Path (Split-Path -Parent $PSScriptRoot) 'target\release\bundle\nsis\Hawkbyte_0.1.0_x64-setup.exe'),
+    [string]$Installer = '',
     [string]$Built = (Join-Path (Split-Path -Parent $PSScriptRoot) 'target\release')
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\BundleStamp.ps1')
+$version = (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json).version
+if (-not $Installer) { $Installer = Join-Path (Split-Path -Parent $PSScriptRoot) "target\release\bundle\nsis\Hawkbyte_${version}_x64-setup.exe" }
 if (-not (Test-Path -LiteralPath $Installer)) { throw "Build the installer first (missing $Installer)" }
 $root = Split-Path -Parent $PSScriptRoot
 $installDir = Join-Path $env:ProgramFiles 'Hawkbyte'
@@ -49,6 +51,8 @@ if (@(Get-Process hawkbyte, hawkbyte-collector -ErrorAction SilentlyContinue).Co
 
 $hadRunValue = $null -ne (Get-ItemProperty -Path $runKey -Name 'Hawkbyte' -ErrorAction SilentlyContinue)
 $installed = $false
+$envKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+$pathBefore = (Get-Item $envKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
 try {
     Write-Host '1. install (approve the UAC prompt)'
     $code = Invoke-Elevated $Installer '/S'
@@ -70,6 +74,17 @@ try {
         Check $stampOnly 'installed app matches the build' $(if ($exact) { 'identical' } elseif ($stampOnly) { 'differs only by the bundler''s 3-byte package-type stamp' } else { 'UNEXPECTED DIFFERENCE' })
         Check ((Get-FileHash $col).Hash -eq (Get-FileHash (Join-Path $Built 'hawkbyte-collector.exe')).Hash) 'installed collector is byte-identical to the build'
     }
+    $cli = Join-Path $installDir 'hawkbyte-cli.exe'
+    Check (Test-Path -LiteralPath $cli) 'the command-line tool is installed'
+    if (Test-Path -LiteralPath $cli) {
+        $out = & $cli version 2>&1 | Out-String
+        Check ($LASTEXITCODE -eq 0 -and $out -match [regex]::Escape($version)) 'the command-line tool runs and shows the version' $out.Trim()
+    }
+    $bin = Join-Path $installDir 'bin'
+    $pathNow = (Get-Item $envKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+    Check (($pathNow -split ';') -contains $bin) 'the hawkbyte command folder is on PATH'
+    $viaName = & (Join-Path $bin 'hawkbyte.cmd') version 2>&1 | Out-String
+    Check ($viaName -match 'Rajesh Kumar G') 'the hawkbyte launcher runs the command-line tool'
     # normal users must not be able to replace the elevated helper
     $acl = Get-Acl -LiteralPath $col
     $usersWrite = $acl.Access | Where-Object {
@@ -81,8 +96,8 @@ try {
     Check ($entries.Count -eq 1) 'one Add/Remove Programs entry' "$($entries.Count) found"
     if ($entries.Count -eq 1) {
         $e = $entries[0].Props
-        Check ($e.DisplayVersion -eq '0.1.0') 'it shows version 0.1.0' $e.DisplayVersion
-        Check ($e.Publisher -match 'Hawkbyte') 'it names the publisher' $e.Publisher
+        Check ($e.DisplayVersion -eq $version) "it shows version $version" $e.DisplayVersion
+        Check ($e.Publisher -eq 'Rajesh Kumar G') 'it names the publisher' $e.Publisher
         Check ([bool]$e.UninstallString) 'it has an uninstall command'
     }
     $startMenu = @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs') -Recurse -Filter 'Hawkbyte*.lnk' -ErrorAction SilentlyContinue)
@@ -108,6 +123,7 @@ try {
     Check (-not (Test-Path -LiteralPath $app)) 'hawkbyte.exe was removed'
     Check (-not (Test-Path -LiteralPath $col)) 'the collector was removed'
     Check (-not (Test-Path -LiteralPath $installDir) -or @(Get-ChildItem -LiteralPath $installDir -Force -ErrorAction SilentlyContinue).Count -eq 0) 'the install folder is gone or empty'
+    Check ((Get-Item $envKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames') -ceq $pathBefore) 'PATH is exactly as it was before installing'
     Check (@(Get-UninstallEntries).Count -eq 0) 'the Add/Remove Programs entry was removed'
     $startMenuAfter = @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs') -Recurse -Filter 'Hawkbyte*.lnk' -ErrorAction SilentlyContinue)
     Check ($startMenuAfter.Count -eq 0) 'the Start menu shortcut was removed'

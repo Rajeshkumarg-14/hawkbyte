@@ -1,0 +1,15 @@
+[package]
+name = "hawkbyte-cli"
+description = "Command-line helpers for Hawkbyte: help, doctor, status, top apps, start-with-Windows and update check."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+hawkbyte-core = { path = "../hawkbyte-core" }
+hawkbyte-win = { path = "../hawkbyte-win" }
+serde_json.workspace = true
+
+[lints]
+workspace = true

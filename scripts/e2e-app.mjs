@@ -85,7 +85,7 @@ try {
 
   console.log('2. status from the real backend');
   const st = await invoke('get_status');
-  check(st.version === '0.1.0' && st.schema_version === 1, 'version and schema', `v${st.version}, schema ${st.schema_version}`);
+  check(/^\d+\.\d+\.\d+$/.test(st.version) && st.schema_version === 1, 'version and schema', `v${st.version}, schema ${st.schema_version}`);
   check(st.capture === 'off', 'capture starts off');
   check(!!st.network?.name, 'active network detected', st.network ? `${st.network.name} / ${st.network.kind}` : 'offline');
   check(st.storage_ok === true, 'storage is healthy');
