@@ -11,50 +11,144 @@
 <meta property="og:title" content="Hawkbyte">
 <meta property="og:description" content="Free, private, open-source per-app network usage monitor for Windows 11.">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=6">
+<script src="boot.js?v=3"></script>
 </head>
 <body>
+<div class="loader" id="loader" aria-hidden="true">
+  <img src="assets/logo.svg" alt="" width="56" height="56">
+  <span class="loader-bar"><i></i></span>
+</div>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <a class="brand" href="#top" id="top"><img src="assets/logo.svg" alt="" width="28" height="28"><span>Hawkbyte</span></a>
+
+<header class="top" id="top">
+  <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="28" height="28"><span>Hawkbyte</span></a>
   <nav aria-label="Primary">
+    <a href="#tour">Tour</a>
     <a href="#features">Features</a>
+    <a href="demo/">Live demo</a>
     <a href="#limits">Limitations</a>
-    <a href="#download">Download</a>
-    <a href="#trust">Privacy &amp; license</a>
     <a href="#repo-link" data-repo-link hidden>Source</a>
+    <a class="nav-cta" href="#download">Download</a>
   </nav>
 </header>
 
 <main id="main">
   <section class="hero">
-    <p class="eyebrow">Free &middot; Open source &middot; No telemetry</p>
-    <h1>Which app ate your data?<br><span>Now you will know.</span></h1>
-    <p class="lead">Hawkbyte watches every byte like a hawk. It shows, per app and per Wi-Fi, how much data you used, built for phone hotspots and other metered connections.</p>
-    <p class="cta">
-      <a class="btn primary" href="#download">Get Hawkbyte</a>
-      <a class="btn" href="#features">See what it does</a>
-    </p>
-    <p class="status" role="note"><strong>Early alpha.</strong> It works and is tested on real traffic, but expect rough edges. The installer is not code-signed yet, so Windows SmartScreen may warn.</p>
+    <div class="hero-copy">
+      <p class="eyebrow">Free &middot; Open source &middot; No telemetry</p>
+      <h1>Which app ate your data?<br><span>Now you will know.</span></h1>
+      <p class="lead">Hawkbyte watches every byte like a hawk. It shows, per app and per Wi-Fi, how much data you used, built for phone hotspots and other metered connections.</p>
+      <p class="cta">
+        <a class="btn primary" href="#download">Download for Windows 11</a>
+        <a class="btn" href="demo/">Try the live demo <span aria-hidden="true">&rarr;</span></a>
+      </p>
+      <p class="status" role="note"><strong>Early alpha.</strong> It works and is tested on real traffic, but expect rough edges. The installer is not code-signed yet, so Windows SmartScreen may warn.</p>
+    </div>
+
+    <figure class="panel" id="panel">
+      <div class="panel-head">
+        <span class="pill"><i class="dot"></i> Sample data</span>
+        <button type="button" class="linklike" id="panel-pause" aria-pressed="false" hidden>Pause</button>
+      </div>
+      <div class="speeds">
+        <div><span class="k rx">Download</span><strong id="rx">37.2</strong><small>Mbps</small></div>
+        <div><span class="k tx">Upload</span><strong id="tx">1.34</strong><small>Mbps</small></div>
+      </div>
+      <canvas id="chart" width="520" height="150" role="img" aria-label="Animated chart of sample download and upload speed"></canvas>
+      <p class="panel-title">Using the most right now</p>
+      <ol class="top5" id="top5">
+        <li><b>chrome.exe</b><span class="bar"><i></i></span><em>7.8 Mbps</em></li>
+        <li><b>Teams.exe</b><span class="bar"><i></i></span><em>3.1 Mbps</em></li>
+        <li><b>OneDrive.exe</b><span class="bar"><i></i></span><em>1.9 Mbps</em></li>
+        <li><b>code.exe</b><span class="bar"><i></i></span><em>0.9 Mbps</em></li>
+        <li><b>msedge.exe</b><span class="bar"><i></i></span><em>0.6 Mbps</em></li>
+      </ol>
+      <figcaption>An illustration with made-up numbers. The real app reads your own traffic.</figcaption>
+    </figure>
+  </section>
+
+  <ul class="stats" data-reveal>
+    <li><strong><span data-count="3">3</span> MB</strong><span>installer download</span></li>
+    <li><strong>~<span data-count="4">4</span> MB</strong><span>memory idle in the tray, measured on one PC</span></li>
+    <li><strong>0</strong><span>accounts, ads or telemetry</span></li>
+    <li><strong>100%</strong><span>open source, AGPL-3.0</span></li>
+  </ul>
+
+  <section id="tour" aria-labelledby="tour-h">
+    <h2 id="tour-h" data-reveal>Look around</h2>
+    <p class="sub" data-reveal>Pick a screen. These are the app&rsquo;s real screens filled with sample data.</p>
+    <div class="tabs" role="tablist" aria-label="App screens" data-reveal>
+      <button type="button" role="tab" id="t-live" aria-controls="p-live" aria-selected="true">Live</button>
+      <button type="button" role="tab" id="t-usage" aria-controls="p-usage" aria-selected="false" tabindex="-1">Usage</button>
+      <button type="button" role="tab" id="t-conn" aria-controls="p-conn" aria-selected="false" tabindex="-1">Connections</button>
+      <button type="button" role="tab" id="t-cap" aria-controls="p-cap" aria-selected="false" tabindex="-1">Data cap</button>
+    </div>
+    <div class="screens" data-reveal>
+      <span class="loadline" aria-hidden="true"></span>
+      <figure role="tabpanel" id="p-live" aria-labelledby="t-live">
+        <img src="assets/screen-live.webp" width="1180" height="740" alt="Live screen with a speed chart and the five apps using the most data." loading="lazy">
+        <figcaption>Current speed, the top five apps, today&rsquo;s total and your cap.</figcaption>
+      </figure>
+      <figure role="tabpanel" id="p-usage" aria-labelledby="t-usage">
+        <img src="assets/screen-usage.webp" width="1180" height="740" alt="Usage screen with hourly bars and a table of data used by each app." loading="lazy">
+        <figcaption>By app, by Wi-Fi, or app on each Wi-Fi, over an hour to 30 days.</figcaption>
+      </figure>
+      <figure role="tabpanel" id="p-conn" aria-labelledby="t-conn">
+        <img src="assets/screen-connections.webp" width="1180" height="740" alt="Connections screen showing a waterfall of when each connection was active." loading="lazy">
+        <figcaption>A waterfall of what talked to which address, and when.</figcaption>
+      </figure>
+      <figure role="tabpanel" id="p-cap" aria-labelledby="t-cap">
+        <img src="assets/screen-cap.webp" width="1180" height="740" alt="Data cap screen with a meter showing how much of the monthly cap is used." loading="lazy">
+        <figcaption>A daily, weekly or monthly cap with your billing reset day.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section id="features" aria-labelledby="f-h">
-    <h2 id="f-h">What you get</h2>
+    <h2 id="f-h" data-reveal>What you get</h2>
     <ul class="grid">
-      <li><h3>App by app</h3><p>Every byte is attributed to the program that sent or received it, including QUIC and other UDP traffic.</p></li>
-      <li><h3>Wi-Fi by Wi-Fi</h3><p>See how much each network used, and which app used which network. Moved from hotspot to home? Both are tracked.</p></li>
-      <li><h3>Drill down</h3><p>Start at the big picture, open an app, then a remote host, then minute-by-minute samples. A connection waterfall shows what ran when.</p></li>
-      <li><h3>Live</h3><p>Your current internet speed with a live chart, and the five apps using the most right now.</p></li>
-      <li><h3>Light on resources</h3><p>Can start with Windows in the tray with no window open. Idle, it measured about 4 MB of memory and no measurable CPU.</p></li>
-      <li><h3>Data cap</h3><p>Set a daily, weekly or monthly cap for your hotspot and watch it fill. The bar turns amber, then red.</p></li>
-      <li><h3>History that stays</h3><p>Hourly and daily totals kept locally, with retention you control and CSV or JSON export.</p></li>
+      <li class="f-app" data-reveal>
+        <div class="art art-bars" aria-hidden="true"><span><b>chrome.exe</b><i></i></span><span><b>Teams.exe</b><i></i></span><span><b>OneDrive.exe</b><i></i></span><span><b>code.exe</b><i></i></span></div>
+        <div class="txt"><h3>App by app</h3><p>Every byte is attributed to the program that sent or received it, including QUIC and other UDP traffic.</p></div>
+      </li>
+      <li class="f-wifi" data-reveal>
+        <div class="art art-wifi" aria-hidden="true"><svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M14 36c26-25 66-25 92 0"/><path d="M32 55c16-15 40-15 56 0"/><path d="M50 73c6-5 14-5 20 0"/></svg></div>
+        <div class="txt"><h3>Wi-Fi by Wi-Fi</h3><p>See how much each network used, and which app used it. Moved from hotspot to home? Both are tracked.</p></div>
+      </li>
+      <li class="f-drill" data-reveal>
+        <div class="art art-drill" aria-hidden="true"><span>All apps</span><span>chrome.exe</span><span>Remote host</span><span>Minute by minute</span></div>
+        <div class="txt"><h3>Drill down</h3><p>Start at the big picture and keep opening until you reach the minute it happened.</p></div>
+      </li>
+      <li class="f-cap" data-reveal>
+        <div class="art art-cap" aria-hidden="true"><svg viewBox="0 0 200 110" fill="none" stroke-width="16" stroke-linecap="round"><path class="track" d="M16 100a84 84 0 0 1 168 0"/><path class="fill" d="M16 100a84 84 0 0 1 168 0" pathLength="100"/></svg></div>
+        <div class="txt"><h3>Data cap</h3><p>Set a cap for your hotspot and watch it fill. The bar turns amber, then red.</p></div>
+      </li>
+      <li class="f-light" data-reveal>
+        <div class="art art-big" aria-hidden="true">~4<small>MB idle</small></div>
+        <div class="txt"><h3>Light on resources</h3><p>Can start with Windows in the tray with no window open and no measurable CPU when idle.</p></div>
+      </li>
+      <li class="f-history" data-reveal>
+        <div class="art art-history" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="txt"><h3>History that stays</h3><p>Hourly and daily totals kept locally, with retention you control and CSV or JSON export.</p></div>
+      </li>
     </ul>
     <p class="fine">Idle memory is what the tray part uses; the window itself adds roughly 250 MB while it is open and gives it back when you close it. These are measurements on one machine, not promises.</p>
   </section>
 
+  <section id="how" aria-labelledby="how-h">
+    <h2 id="how-h" data-reveal>How it works</h2>
+    <ol class="flow">
+      <li data-reveal><h3>Windows reports</h3><p>A small helper, the only part with administrator rights, reads Windows&rsquo; own network events.</p></li>
+      <li data-reveal><h3>Your PC keeps it</h3><p>Counts go into a local database on your disk. Nothing is sent anywhere.</p></li>
+      <li data-reveal><h3>You look</h3><p>Open the window when you want answers. Close it and only a few MB stay in the tray.</p></li>
+    </ol>
+  </section>
+
   <section id="download" aria-labelledby="d-h">
-    <h2 id="d-h">Download</h2>
-    <div class="card" id="dl-card" aria-live="polite">
+    <h2 id="d-h" data-reveal>Download</h2>
+    <div class="card dl" id="dl-card" aria-live="polite" data-reveal>
       <p id="dl-msg">Checking for the latest release&hellip;</p>
       <p id="dl-actions" hidden>
         <a class="btn primary" id="dl-link" href="#" rel="noopener">Download for Windows 11</a>
@@ -69,19 +163,19 @@
   </section>
 
   <section id="limits" aria-labelledby="l-h">
-    <h2 id="l-h">Known limitations</h2>
-    <ul class="plain">
-      <li><strong>It measures this PC only.</strong> On a phone hotspot, other devices and the phone's own apps use your plan too but Hawkbyte cannot see them, so your carrier's total will usually be higher.</li>
-      <li><strong>Payload bytes, not wire bytes.</strong> Packet headers, retransmissions and Wi-Fi overhead are not counted, so totals read a little low.</li>
-      <li><strong>Per-app detail needs administrator approval each time you start capture.</strong> Without it you still get adapter totals, live speed, today's usage and your data cap. Capture does not start by itself at sign-in.</li>
-      <li><strong>No notifications yet:</strong> the data cap is a meter, not an alarm. No auto-update either: download new versions yourself.</li>
-      <li><strong>Windows 11 only</strong>, and an early alpha. Please report problems in the issue tracker.</li>
-    </ul>
+    <h2 id="l-h" data-reveal>Known limitations</h2>
+    <div class="faq">
+      <details data-reveal><summary>It measures this PC only</summary><p>On a phone hotspot, other devices and the phone&rsquo;s own apps use your plan too but Hawkbyte cannot see them, so your carrier&rsquo;s total will usually be higher.</p></details>
+      <details data-reveal><summary>Payload bytes, not wire bytes</summary><p>Packet headers, retransmissions and Wi-Fi overhead are not counted, so totals read a little low.</p></details>
+      <details data-reveal><summary>Per-app detail needs administrator approval</summary><p>You approve it each time you start capture. Without it you still get adapter totals, live speed, today&rsquo;s usage and your data cap. Capture does not start by itself at sign-in.</p></details>
+      <details data-reveal><summary>No notifications or auto-update yet</summary><p>The data cap is a meter, not an alarm. Download new versions yourself.</p></details>
+      <details data-reveal><summary>Windows 11 only, early alpha</summary><p>Please report problems in the issue tracker.</p></details>
+    </div>
   </section>
 
   <section id="trust" aria-labelledby="t-h">
-    <h2 id="t-h">Privacy and license</h2>
-    <ul class="plain">
+    <h2 id="t-h" data-reveal>Privacy and license</h2>
+    <ul class="plain" data-reveal>
       <li><strong>No telemetry, no accounts, no ads.</strong> Hawkbyte makes no network connections of its own. This website sets no cookies and runs no analytics.</li>
       <li><strong>Your data stays on your PC</strong> in a local database you can export or delete.</li>
       <li><strong>Free software (AGPL-3.0-or-later).</strong> Use it, study it, change it, share it. If you distribute it or run a modified version as a service, you must share your source under the same license, so it can never become closed software.</li>
@@ -94,6 +188,6 @@
   <p>Hawkbyte is free software. &copy; the Hawkbyte contributors. Licensed under AGPL-3.0-or-later.</p>
   <p><a href="#repo-link" data-repo-link hidden>Source code</a> <a href="#top">Back to top</a></p>
 </footer>
-<script src="site.js" defer></script>
+<script src="site.js?v=6" defer></script>
 </body>
 </html>

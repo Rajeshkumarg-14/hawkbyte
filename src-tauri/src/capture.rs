@@ -380,7 +380,7 @@ mod tests {
     fn flow_lines_become_samples_tagged_with_the_active_network() {
         let shared = Shared::new();
         lock(&shared.status).network = Some(NetInfo {
-            name: "RK's M55".into(),
+            name: "My Phone Hotspot".into(),
             kind: "wifi".into(),
             metered: false,
         });
@@ -389,7 +389,7 @@ mod tests {
         match rx.try_recv().unwrap() {
             WriterMsg::Samples(v) => {
                 assert_eq!(v.len(), 1);
-                assert_eq!(v[0].network_name, "RK's M55");
+                assert_eq!(v[0].network_name, "My Phone Hotspot");
                 assert_eq!(v[0].app_name, "a.exe");
             }
             _ => panic!("expected samples"),

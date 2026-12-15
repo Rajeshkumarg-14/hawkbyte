@@ -111,7 +111,7 @@ mod tests {
 
     #[test]
     fn names_are_sanitised() {
-        assert_eq!(clean_name("RK's M55"), "RK's M55");
+        assert_eq!(clean_name("My Phone Hotspot"), "My Phone Hotspot");
         assert_eq!(clean_name("  Cafe\u{7}\nWiFi  "), "CafeWiFi");
         assert_eq!(clean_name(&"x".repeat(500)).chars().count(), 128);
         assert_eq!(clean_name("\u{1}\u{2}"), "");

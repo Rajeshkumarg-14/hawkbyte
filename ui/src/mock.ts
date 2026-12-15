@@ -26,7 +26,7 @@ function rng(seed: number) {
 
 const NOW = Math.floor(Date.now() / 1000 / 3600) * 3600; // unix seconds, top of the hour
 const NETS: NetworkInfo[] = [
-  { network_id: 1, name: "RK's M55", kind: 'wifi' },
+  { network_id: 1, name: "My Phone Hotspot", kind: 'wifi' },
   { network_id: 2, name: 'Home WiFi', kind: 'wifi' },
 ];
 const APPS = [
@@ -87,7 +87,9 @@ const flowBytes = (f: FlowRec, rg: Range) => {
   return { rx, tx: Math.floor(rx * 0.08), first, last };
 };
 
-let capture: Status['capture'] = 'off';
+declare const __DEMO__: boolean;
+// The public web demo starts with capture on, so every screen has something to show.
+let capture: Status['capture'] = __DEMO__ ? 'running' : 'off';
 let startWithWindows = false;
 let budget: BudgetInput | null = { cap_bytes: 20 * 1024 * MB, period: 'month', reset_day: 1 };
 
@@ -123,7 +125,7 @@ function liveSnapshot() {
   const top = capture === 'running'
     ? [...appRates.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, rx]) => ({ name, path: `C:\\Program Files\\${name}`, rx, tx: rx * 0.07 }))
     : [];
-  return { rx: speedRx, tx: speedTx, history: [...speedHist], top, capture, network: { name: "RK's M55", kind: 'wifi', metered: false }, window_secs: 8 };
+  return { rx: speedRx, tx: speedTx, history: [...speedHist], top, capture, network: { name: "My Phone Hotspot", kind: 'wifi', metered: false }, window_secs: 8 };
 }
 
 export async function mockInvoke(cmd: string, a: Record<string, unknown>): Promise<unknown> {
@@ -138,7 +140,7 @@ export async function mockInvoke(cmd: string, a: Record<string, unknown>): Promi
     case 'get_status': {
       const s: Status = {
         version: '0.1.0', capture, schema_version: 1,
-        network: { name: "RK's M55", kind: 'wifi', metered: false },
+        network: { name: "My Phone Hotspot", kind: 'wifi', metered: false },
         beat: capture === 'running' ? { parsed: 48213, dropped: 0 } : null,
         storage_ok: q !== 'storage',
         notice: q === 'notice' ? 'Your usage history file was damaged, so Hawkbyte started a new one. The old file was kept as hawkbyte.db.damaged-1796964166.' : null,
