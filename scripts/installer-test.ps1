@@ -62,7 +62,8 @@ try {
     Check (Test-Path -LiteralPath $app) 'hawkbyte.exe is in Program Files'
     Check (Test-Path -LiteralPath $col) 'hawkbyte-collector.exe is next to it'
     Check (Test-Path -LiteralPath (Join-Path $installDir 'uninstall.exe')) 'an uninstaller was installed'
-    if ((Test-Path -LiteralPath $app) -and (Test-Path -LiteralPath $col)) {
+    # -Built '' skips this: an installer built elsewhere (a release download) cannot match a local build.
+    if ($Built -and (Test-Path -LiteralPath $app) -and (Test-Path -LiteralPath $col)) {
         # The bundler stamps the package type (3 bytes) into the copy it packages; nothing else may differ.
         $exact = (Get-FileHash $app).Hash -eq (Get-FileHash (Join-Path $Built 'hawkbyte.exe')).Hash
         $stampOnly = $exact -or (Test-OnlyBundleStamp ([IO.File]::ReadAllBytes($app)) ([IO.File]::ReadAllBytes((Join-Path $Built 'hawkbyte.exe'))))
